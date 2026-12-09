@@ -1,0 +1,8 @@
+# Python 3.10+. Exact pins are frozen at code freeze (T52); these floors are the agreed stack.
+numpy>=1.26,<3
+scipy>=1.11,<2
+matplotlib>=3.8,<4
+networkx>=3.2,<4
+ortools>=9.8,<10
+pytest>=8.0,<9
+PyYAML>=6.0,<7

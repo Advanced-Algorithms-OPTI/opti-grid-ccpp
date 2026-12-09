@@ -1,0 +1,10 @@
+[project]
+name = "opti-grid-ccpp"
+version = "0.1.0"
+description = "OPTI — Grid-based coverage path planning (STC, Wavefront, BA*)"
+requires-python = ">=3.10"
+readme = "README.md"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
