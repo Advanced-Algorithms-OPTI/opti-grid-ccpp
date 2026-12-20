@@ -13,13 +13,17 @@ SearchResult = tuple[Optional[Path], int]
 _DIRECTIONS: tuple[Cell, ...] = ((-1, 0), (0, 1), (1, 0), (0, -1))
 
 
-def astar(grid: np.ndarray, start: Cell, goal: Cell) -> SearchResult:
+def astar(
+    grid: np.ndarray, start: Cell, goal: Cell, heuristic: str = "manhattan"
+) -> SearchResult:
     """Return ``(path, expanded)`` for the shortest path from ``start`` to ``goal``.
 
     ``path`` includes both endpoints, or is ``None`` when the goal cannot be
     reached. ``expanded`` counts non-stale nodes popped from the heap,
     including the goal when it is reached. Blocked cells are never pushed.
     """
+    if heuristic not in {"manhattan", "zero"}:
+        raise ValueError("heuristic must be 'manhattan' or 'zero'")
     array = np.asarray(grid, dtype=bool)
     _validate_grid(array)
     origin = _as_cell(start)
@@ -33,7 +37,7 @@ def astar(grid: np.ndarray, start: Cell, goal: Cell) -> SearchResult:
     distances: dict[Cell, int] = {origin: 0}
     previous: dict[Cell, Cell] = {}
     heap: list[tuple[int, int, int, Cell]] = [
-        (_manhattan(origin, target), 0, next(order), origin)
+        (_heuristic(origin, target, heuristic), 0, next(order), origin)
     ]
     expanded = 0
 
@@ -51,7 +55,7 @@ def astar(grid: np.ndarray, start: Cell, goal: Cell) -> SearchResult:
                 continue
             distances[neighbor] = new_distance
             previous[neighbor] = cell
-            priority = new_distance + _manhattan(neighbor, target)
+            priority = new_distance + _heuristic(neighbor, target, heuristic)
             heappush(heap, (priority, new_distance, next(order), neighbor))
 
     return None, expanded
@@ -76,6 +80,10 @@ def _reconstruct(previous: dict[Cell, Cell], goal: Cell) -> Path:
 
 def _manhattan(left: Cell, right: Cell) -> int:
     return abs(left[0] - right[0]) + abs(left[1] - right[1])
+
+
+def _heuristic(left: Cell, right: Cell, name: str) -> int:
+    return _manhattan(left, right) if name == "manhattan" else 0
 
 
 def _is_free(grid: np.ndarray, cell: Cell) -> bool:
