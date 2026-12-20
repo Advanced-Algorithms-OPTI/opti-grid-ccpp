@@ -10,4 +10,7 @@ venv/
 results/*.csv
 results/*.json
 results/*.png
+results/*.gif
+results/**/*.png
+results/**/*.gif
 !results/.gitkeep
