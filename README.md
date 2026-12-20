@@ -22,7 +22,15 @@ pip install -r requirements.txt
 pytest
 ```
 
-Kỳ vọng: các test layout và hợp đồng đều xanh. Chưa có lệnh chạy thí nghiệm; runner và thuật toán là các task sau.
+Kỳ vọng: các test layout, hợp đồng, map, evaluator và runner đều xanh.
+
+## Chạy thử runner
+
+```bash
+python -m src.runner --config configs/smoke.yaml
+```
+
+Lệnh đọc YAML, chạy planner giả (một bước, hoặc đứng yên nếu không có ô kề tự do) và ghi `results/smoke.csv`: một dòng cho mỗi lần chạy. Cùng file YAML thì cùng thứ tự algo × map × seed. Planner thật khai báo sau bằng `entry: module:function`.
 
 ## Cấu trúc
 
