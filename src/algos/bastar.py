@@ -19,21 +19,35 @@ class BastarStats:
 
     backtracks: int
     astar_calls: int
+    astar_expanded: int
 
 
-def plan(grid: np.ndarray, start: Cell, seed: int) -> Path:
+def plan(
+    grid: np.ndarray, start: Cell, seed: int, *, movement_order: str = "paper",
+    backtracking_selection: str = "euclidean", astar_heuristic: str = "manhattan",
+) -> Path:
     """Return a deterministic BA* coverage path starting at ``start``."""
-    path, _ = plan_with_stats(grid, start, seed)
+    path, _ = plan_with_stats(grid, start, seed, movement_order=movement_order,
+        backtracking_selection=backtracking_selection, astar_heuristic=astar_heuristic)
     return path
 
 
-def plan_with_stats(grid: np.ndarray, start: Cell, seed: int) -> tuple[Path, BastarStats]:
+def plan_with_stats(
+    grid: np.ndarray, start: Cell, seed: int, *, movement_order: str = "paper",
+    backtracking_selection: str = "euclidean", astar_heuristic: str = "manhattan",
+) -> tuple[Path, BastarStats]:
     """Return a BA* path and its backtracking/A* counters.
 
     ``seed`` is accepted for the common planner interface; BA* itself is
     deterministic and does not use randomness.
     """
     del seed
+    if movement_order not in {"paper", "right_before_left"}:
+        raise ValueError("movement_order must be 'paper' or 'right_before_left'")
+    if backtracking_selection not in {"euclidean", "astar_path_length"}:
+        raise ValueError("backtracking_selection must be 'euclidean' or 'astar_path_length'")
+    if astar_heuristic not in {"manhattan", "zero"}:
+        raise ValueError("astar_heuristic must be 'manhattan' or 'zero'")
     array = np.asarray(grid, dtype=bool)
     if array.ndim != 2:
         raise ValueError("grid must be a 2-D array")
@@ -49,10 +63,11 @@ def plan_with_stats(grid: np.ndarray, start: Cell, seed: int) -> tuple[Path, Bas
     direction = (0, 1)
     backtracks = 0
     astar_calls = 0
+    astar_expanded = 0
 
     _refresh_frontier(array, visited, current, frontier, frontier_order)
     while True:
-        step = _sweep_step(array, visited, current, direction)
+        step = _sweep_step(array, visited, current, direction, movement_order)
         if step is not None:
             next_cell, direction = step
             path.append(next_cell)
@@ -63,15 +78,27 @@ def plan_with_stats(grid: np.ndarray, start: Cell, seed: int) -> tuple[Path, Bas
 
         # No unvisited 4-neighbor exists: this is a genuine critical point.
         _remove_frontier(current, frontier)
-        target = _choose_frontier(current, frontier, frontier_order)
+        if backtracking_selection == "euclidean":
+            target = _choose_frontier(current, frontier, frontier_order)
+            candidate_path = None
+        else:
+            target, candidate_path, calls, expanded = _choose_by_astar_path(
+                visited, array.shape, current, frontier, frontier_order, astar_heuristic
+            )
+            astar_calls += calls
+            astar_expanded += expanded
         if target is None:
             break
 
-        astar_calls += 1
-        visited_grid = np.zeros(array.shape, dtype=bool)
-        for row, col in visited:
-            visited_grid[row, col] = True
-        backtrack_path, _ = astar(visited_grid, current, target)
+        if candidate_path is None:
+            astar_calls += 1
+            visited_grid = np.zeros(array.shape, dtype=bool)
+            for row, col in visited:
+                visited_grid[row, col] = True
+            backtrack_path, expanded = astar(visited_grid, current, target, heuristic=astar_heuristic)
+            astar_expanded += expanded
+        else:
+            backtrack_path = candidate_path
         if backtrack_path is None:
             # A visited frontier must normally be reachable from current; a
             # stale/unreachable entry is discarded rather than looping.
@@ -84,13 +111,15 @@ def plan_with_stats(grid: np.ndarray, start: Cell, seed: int) -> tuple[Path, Bas
         direction = _direction_after_path(backtrack_path, direction)
         _refresh_around(array, visited, current, frontier, frontier_order)
 
-    return path, BastarStats(backtracks=backtracks, astar_calls=astar_calls)
+    return path, BastarStats(backtracks=backtracks, astar_calls=astar_calls, astar_expanded=astar_expanded)
 
 
 def _sweep_step(
-    grid: np.ndarray, visited: set[Cell], current: Cell, direction: Cell
+    grid: np.ndarray, visited: set[Cell], current: Cell, direction: Cell,
+    movement_order: str = "paper"
 ) -> tuple[Cell, Cell] | None:
-    candidates = [direction, _left(direction), _right(direction), _reverse(direction)]
+    lateral = [_left(direction), _right(direction)] if movement_order == "paper" else [_right(direction), _left(direction)]
+    candidates = [direction, *lateral, _reverse(direction)]
     for index, delta in enumerate(candidates):
         candidate = current[0] + delta[0], current[1] + delta[1]
         if _free(grid, candidate) and candidate not in visited:
@@ -106,6 +135,23 @@ def _choose_frontier(current: Cell, frontier: set[Cell], order: list[Cell]) -> C
     if not choices:
         return None
     return min(choices, key=lambda cell: hypot(cell[0] - current[0], cell[1] - current[1]))
+
+
+def _choose_by_astar_path(visited, shape, current, frontier, order, heuristic):
+    visited_grid = np.zeros(shape, dtype=bool)
+    for row, col in visited:
+        visited_grid[row, col] = True
+    best_target = best_path = None
+    calls = expanded_total = 0
+    for candidate in order:
+        if candidate not in frontier:
+            continue
+        candidate_path, expanded = astar(visited_grid, current, candidate, heuristic=heuristic)
+        calls += 1
+        expanded_total += expanded
+        if candidate_path is not None and (best_path is None or len(candidate_path) < len(best_path)):
+            best_target, best_path = candidate, candidate_path
+    return best_target, best_path, calls, expanded_total
 
 
 def _refresh_around(

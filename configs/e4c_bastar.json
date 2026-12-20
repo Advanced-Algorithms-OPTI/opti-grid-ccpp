@@ -1,0 +1,8 @@
+{
+  "seed": 0,
+  "instances": [
+    {"id": "room_12x16", "kind": "room", "height": 12, "width": 16, "start": [0, 0]},
+    {"id": "comb_9x13", "kind": "comb", "height": 9, "width": 13, "start": [4, 0]},
+    {"id": "spiral_11x11", "kind": "spiral", "height": 11, "width": 11, "start": [1, 1]}
+  ]
+}
