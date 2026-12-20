@@ -6,6 +6,7 @@ from math import hypot
 import numpy as np
 
 from src.algos.astar import astar
+from src.ext.turn_astar import astar_with_turn_penalty
 
 Cell = tuple[int, int]
 Path = list[Cell]
@@ -25,16 +26,19 @@ class BastarStats:
 def plan(
     grid: np.ndarray, start: Cell, seed: int, *, movement_order: str = "paper",
     backtracking_selection: str = "euclidean", astar_heuristic: str = "manhattan",
+    turn_penalty: float | None = None,
 ) -> Path:
     """Return a deterministic BA* coverage path starting at ``start``."""
     path, _ = plan_with_stats(grid, start, seed, movement_order=movement_order,
-        backtracking_selection=backtracking_selection, astar_heuristic=astar_heuristic)
+        backtracking_selection=backtracking_selection, astar_heuristic=astar_heuristic,
+        turn_penalty=turn_penalty)
     return path
 
 
 def plan_with_stats(
     grid: np.ndarray, start: Cell, seed: int, *, movement_order: str = "paper",
     backtracking_selection: str = "euclidean", astar_heuristic: str = "manhattan",
+    turn_penalty: float | None = None,
 ) -> tuple[Path, BastarStats]:
     """Return a BA* path and its backtracking/A* counters.
 
@@ -48,6 +52,8 @@ def plan_with_stats(
         raise ValueError("backtracking_selection must be 'euclidean' or 'astar_path_length'")
     if astar_heuristic not in {"manhattan", "zero"}:
         raise ValueError("astar_heuristic must be 'manhattan' or 'zero'")
+    if turn_penalty is not None and (not np.isfinite(turn_penalty) or turn_penalty < 0):
+        raise ValueError("turn_penalty phải là số hữu hạn không âm")
     array = np.asarray(grid, dtype=bool)
     if array.ndim != 2:
         raise ValueError("grid must be a 2-D array")
@@ -95,7 +101,22 @@ def plan_with_stats(
             visited_grid = np.zeros(array.shape, dtype=bool)
             for row, col in visited:
                 visited_grid[row, col] = True
-            backtrack_path, expanded = astar(visited_grid, current, target, heuristic=astar_heuristic)
+            if turn_penalty is None:
+                backtrack_path, expanded = astar(
+                    visited_grid, current, target, heuristic=astar_heuristic
+                )
+            else:
+                backtrack_path, expanded = astar_with_turn_penalty(
+                    visited_grid,
+                    current,
+                    target,
+                    turn_penalty,
+                    previous_direction=(
+                        (path[-1][0] - path[-2][0], path[-1][1] - path[-2][1])
+                        if len(path) > 1
+                        else None
+                    ),
+                )
             astar_expanded += expanded
         else:
             backtrack_path = candidate_path
