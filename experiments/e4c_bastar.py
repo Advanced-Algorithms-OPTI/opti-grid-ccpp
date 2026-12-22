@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT))
 
 from src.algos.bastar import plan_with_stats
 from src.eval import evaluate
+from src.stats import write_tables
 
 
 VARIANTS = (
@@ -21,6 +22,11 @@ VARIANTS = (
     ("movement_order", "right_before_left", "right_before_left", "euclidean", "manhattan"),
     ("backtracking_selection", "astar_path_length", "paper", "astar_path_length", "manhattan"),
     ("astar_heuristic", "zero", "paper", "euclidean", "zero"),
+)
+PAIRED_FACTORS = ("movement_order", "backtracking_selection", "astar_heuristic")
+PAIRED_METRICS = (
+    "coverage", "length", "turns90", "turns180", "overlap",
+    "runtime_seconds", "astar_calls", "astar_expanded",
 )
 
 
@@ -116,7 +122,48 @@ def main() -> None:
         writer = csv.DictWriter(csv_file, fieldnames=rows[0].keys())
         writer.writeheader()
         writer.writerows(rows)
-    print(f"Đã ghi {len(rows)} dòng kết quả vào {args.output}")
+
+    # Schema ghép cặp của T33: mỗi yếu tố có baseline và một ablation trên
+    # cùng instance/seed; baseline được lặp riêng cho từng yếu tố.
+    by_instance_variant = {
+        (row["instance_id"], row["variant"]): row for row in rows
+    }
+    paired_rows: list[dict] = []
+    for instance in config["instances"]:
+        instance_id = instance["id"]
+        baseline = by_instance_variant[(instance_id, "default")]
+        for factor in PAIRED_FACTORS:
+            alternate = by_instance_variant[(instance_id, factor)]
+            for label, source in (("default", baseline), ("ablation", alternate)):
+                paired_rows.append(
+                    {
+                        "instance_id": instance_id,
+                        "seed": config["seed"],
+                        "factor": factor,
+                        "setting": source["changed_setting"],
+                        "algo": label,
+                        **{metric: source[metric] for metric in PAIRED_METRICS},
+                        "valid": source["valid"],
+                    }
+                )
+
+    paired_output = args.output.with_name("e4c_bastar_paired.csv")
+    with paired_output.open("w", newline="", encoding="utf-8") as csv_file:
+        writer = csv.DictWriter(csv_file, fieldnames=paired_rows[0].keys())
+        writer.writeheader()
+        writer.writerows(paired_rows)
+    table_paths = write_tables(
+        paired_output,
+        args.output.parent / "e4c_bastar_tables",
+        metrics=PAIRED_METRICS,
+        group_cols=("factor",),
+        instance_cols=("instance_id", "seed"),
+        holm_scope="per_metric",
+    )
+    print(
+        f"Đã ghi {len(rows)} dòng E4c, {len(paired_rows)} dòng ghép cặp "
+        f"và bảng T33 tại {args.output.parent / 'e4c_bastar_tables'}"
+    )
 
 
 if __name__ == "__main__":

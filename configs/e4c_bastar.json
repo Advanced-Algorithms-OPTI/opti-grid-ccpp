@@ -1,8 +1,305 @@
 {
   "seed": 0,
   "instances": [
-    {"id": "room_12x16", "kind": "room", "height": 12, "width": 16, "start": [0, 0]},
-    {"id": "comb_9x13", "kind": "comb", "height": 9, "width": 13, "start": [4, 0]},
-    {"id": "spiral_11x11", "kind": "spiral", "height": 11, "width": 11, "start": [1, 1]}
+    {
+      "id": "room_01_8x12",
+      "kind": "room",
+      "height": 8,
+      "width": 12,
+      "start": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "room_02_9x13",
+      "kind": "room",
+      "height": 9,
+      "width": 13,
+      "start": [
+        2,
+        3
+      ]
+    },
+    {
+      "id": "room_03_10x14",
+      "kind": "room",
+      "height": 10,
+      "width": 14,
+      "start": [
+        4,
+        6
+      ]
+    },
+    {
+      "id": "room_04_8x15",
+      "kind": "room",
+      "height": 8,
+      "width": 15,
+      "start": [
+        6,
+        9
+      ]
+    },
+    {
+      "id": "room_05_9x16",
+      "kind": "room",
+      "height": 9,
+      "width": 16,
+      "start": [
+        8,
+        12
+      ]
+    },
+    {
+      "id": "room_06_10x17",
+      "kind": "room",
+      "height": 10,
+      "width": 17,
+      "start": [
+        0,
+        15
+      ]
+    },
+    {
+      "id": "room_07_8x18",
+      "kind": "room",
+      "height": 8,
+      "width": 18,
+      "start": [
+        4,
+        0
+      ]
+    },
+    {
+      "id": "room_08_9x19",
+      "kind": "room",
+      "height": 9,
+      "width": 19,
+      "start": [
+        5,
+        2
+      ]
+    },
+    {
+      "id": "room_09_10x20",
+      "kind": "room",
+      "height": 10,
+      "width": 20,
+      "start": [
+        6,
+        4
+      ]
+    },
+    {
+      "id": "room_10_8x21",
+      "kind": "room",
+      "height": 8,
+      "width": 21,
+      "start": [
+        2,
+        6
+      ]
+    },
+    {
+      "id": "comb_01_9x13",
+      "kind": "comb",
+      "height": 9,
+      "width": 13,
+      "start": [
+        4,
+        0
+      ]
+    },
+    {
+      "id": "comb_02_11x15",
+      "kind": "comb",
+      "height": 11,
+      "width": 15,
+      "start": [
+        5,
+        3
+      ]
+    },
+    {
+      "id": "comb_03_13x17",
+      "kind": "comb",
+      "height": 13,
+      "width": 17,
+      "start": [
+        6,
+        6
+      ]
+    },
+    {
+      "id": "comb_04_9x19",
+      "kind": "comb",
+      "height": 9,
+      "width": 19,
+      "start": [
+        4,
+        9
+      ]
+    },
+    {
+      "id": "comb_05_11x21",
+      "kind": "comb",
+      "height": 11,
+      "width": 21,
+      "start": [
+        5,
+        12
+      ]
+    },
+    {
+      "id": "comb_06_13x23",
+      "kind": "comb",
+      "height": 13,
+      "width": 23,
+      "start": [
+        6,
+        15
+      ]
+    },
+    {
+      "id": "comb_07_9x25",
+      "kind": "comb",
+      "height": 9,
+      "width": 25,
+      "start": [
+        4,
+        18
+      ]
+    },
+    {
+      "id": "comb_08_11x27",
+      "kind": "comb",
+      "height": 11,
+      "width": 27,
+      "start": [
+        5,
+        21
+      ]
+    },
+    {
+      "id": "comb_09_13x29",
+      "kind": "comb",
+      "height": 13,
+      "width": 29,
+      "start": [
+        6,
+        24
+      ]
+    },
+    {
+      "id": "comb_10_9x31",
+      "kind": "comb",
+      "height": 9,
+      "width": 31,
+      "start": [
+        4,
+        27
+      ]
+    },
+    {
+      "id": "spiral_01_9x9",
+      "kind": "spiral",
+      "height": 9,
+      "width": 9,
+      "start": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "spiral_02_11x11",
+      "kind": "spiral",
+      "height": 11,
+      "width": 11,
+      "start": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "spiral_03_13x13",
+      "kind": "spiral",
+      "height": 13,
+      "width": 13,
+      "start": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "spiral_04_15x15",
+      "kind": "spiral",
+      "height": 15,
+      "width": 15,
+      "start": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "spiral_05_17x17",
+      "kind": "spiral",
+      "height": 17,
+      "width": 17,
+      "start": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "spiral_06_19x19",
+      "kind": "spiral",
+      "height": 19,
+      "width": 19,
+      "start": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "spiral_07_21x21",
+      "kind": "spiral",
+      "height": 21,
+      "width": 21,
+      "start": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "spiral_08_23x23",
+      "kind": "spiral",
+      "height": 23,
+      "width": 23,
+      "start": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "spiral_09_25x25",
+      "kind": "spiral",
+      "height": 25,
+      "width": 25,
+      "start": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "spiral_10_27x27",
+      "kind": "spiral",
+      "height": 27,
+      "width": 27,
+      "start": [
+        1,
+        1
+      ]
+    }
   ]
 }
