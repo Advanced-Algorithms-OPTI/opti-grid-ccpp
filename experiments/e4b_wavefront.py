@@ -1,0 +1,166 @@
+"""E4b: Wavefront ablation over tie-break, goal and stuck policy (A vs B).
+
+Run from the repo root::
+
+    python -m experiments.e4b_wavefront --split report
+
+Every combination of ``tie_break`` x ``goal`` x ``policy`` runs on the same grid,
+start and seed of each instance in ``configs/benchmarks.yaml`` (direction stays
+``high``, the variant fixed in docs/notes_wavefront.md). Only the call to
+``wavefront`` is timed. Wavefront has a step fuse, so it cannot hang: a crash
+becomes an ``error`` row with blank metrics and the batch continues.
+
+The second CSV holds a paired Wilcoxon signed-rank test, policy A against B, on
+the same instance (family, output, seed) and the same tie-break and goal. Pairs
+where either run is invalid or failed are dropped from the metric comparison and
+counted in ``n_invalid`` / ``n_error``. p-values get one Holm correction over the
+whole table. (Switch to ``src.stats`` once that pipeline is merged.)
+"""
+
+import argparse
+import csv
+import math
+import time
+from itertools import product
+from pathlib import Path
+from statistics import median
+
+import numpy as np
+from scipy import stats
+
+from experiments import benchmarks
+from src.algos.wavefront import wavefront
+from src.eval import evaluate
+
+TIE_BREAKS = ("fixed", "keep_heading", "random")
+GOALS = ("start", "farthest")
+POLICIES = ("A", "B")
+METRICS = ("coverage", "overlap", "turns", "length", "k")
+RUN_COLUMNS = (
+    "family", "output", "seed", "start", "tie_break", "goal", "policy", "valid", "coverage",
+    "length", "turns90", "turns180", "turns", "overlap", "k", "nodes", "fuse_blown", "runtime_s", "error",
+)
+TEST_COLUMNS = (
+    "family", "output", "tie_break", "goal", "metric", "n_pairs", "n_invalid", "n_error",
+    "median_A", "median_B", "median_diff_A_minus_B", "statistic", "p_value", "p_holm",
+)
+
+
+def run_all(bench: benchmarks.Benchmarks, split: str, outputs=None, max_seeds=None) -> list[dict]:
+    """Run every combination on every instance of ``split``. Order: family, output, seed, combo."""
+    seeds = bench.seeds[split][:max_seeds]
+    rows = []
+    for family, output in bench.configs():
+        if outputs is not None and output not in outputs:
+            continue
+        for seed in seeds:
+            instance = benchmarks.make_instance(family, output, seed)
+            rows += [_run_once(instance, *combo) for combo in product(TIE_BREAKS, GOALS, POLICIES)]
+    return rows
+
+
+def _run_once(instance, tie_break: str, goal: str, policy: str) -> dict:
+    row = {"family": instance.family, "output": instance.output, "seed": instance.seed,
+           "start": f"{instance.start[0]}:{instance.start[1]}",
+           "tie_break": tie_break, "goal": goal, "policy": policy}
+    try:
+        started = time.perf_counter()
+        result = wavefront(instance.grid.copy(), instance.start, instance.seed,
+                           tie_break=tie_break, goal=goal, policy=policy)
+        runtime = time.perf_counter() - started
+        metrics = evaluate(instance.grid, instance.start, result.path)
+    except Exception as exc:  # keep the batch going; the row records the failure
+        row["error"] = f"{type(exc).__name__}: {exc}"
+        return row
+    row.update(valid=metrics["valid"], runtime_s=runtime, k=result.stuck_count, nodes=result.nodes,
+               fuse_blown=result.fuse_blown)
+    if metrics["valid"]:
+        row.update({key: metrics[key] for key in ("coverage", "length", "turns90", "turns180", "overlap")})
+        row["turns"] = metrics["turns90"] + metrics["turns180"]
+    return row
+
+
+def paired_tests(rows: list[dict]) -> list[dict]:
+    """Wilcoxon A vs B per (family, output, tie_break, goal, metric), Holm-adjusted over all rows."""
+    by_key = {(r["family"], r["output"], r["seed"], r["tie_break"], r["goal"], r["policy"]): r for r in rows}
+    groups = sorted({(r["family"], r["output"], r["tie_break"], r["goal"]) for r in rows},
+                    key=lambda g: (g[0], g[1], TIE_BREAKS.index(g[2]), GOALS.index(g[3])))
+    out = []
+    for family, output, tie_break, goal in groups:
+        seeds = sorted({r["seed"] for r in rows if (r["family"], r["output"]) == (family, output)})
+        pairs = [(by_key.get((family, output, s, tie_break, goal, "A")), by_key.get((family, output, s, tie_break, goal, "B")))
+                 for s in seeds]
+        for metric in METRICS:
+            out.append({"family": family, "output": output, "tie_break": tie_break, "goal": goal,
+                        "metric": metric, **_test_metric(pairs, metric)})
+    for row, adjusted in zip(out, holm([row["p_value"] for row in out])):
+        row["p_holm"] = adjusted
+    return out
+
+
+def _test_metric(pairs, metric: str) -> dict:
+    errors = sum(1 for a, b in pairs if a is None or b is None or a.get("error") or b.get("error"))
+    usable = [(a, b) for a, b in pairs if a and b and not a.get("error") and not b.get("error")]
+    valid = [(a, b) for a, b in usable if a["valid"] and b["valid"]]
+    left = [float(a[metric]) for a, _ in valid]
+    right = [float(b[metric]) for _, b in valid]
+    result = {"n_pairs": len(valid), "n_invalid": len(usable) - len(valid), "n_error": errors,
+              "statistic": None, "p_value": None}
+    if not valid:
+        return result
+    diffs = [x - y for x, y in zip(left, right)]
+    result.update(median_A=median(left), median_B=median(right), median_diff_A_minus_B=median(diffs))
+    if any(d != 0 for d in diffs):
+        outcome = stats.wilcoxon(left, right, zero_method="wilcox")
+        result.update(statistic=float(outcome.statistic), p_value=float(outcome.pvalue))
+    return result
+
+
+def holm(p_values: list) -> list:
+    """Holm step-down adjustment. ``None`` entries stay ``None`` and are not counted."""
+    indexed = sorted((p, i) for i, p in enumerate(p_values) if p is not None and not math.isnan(p))
+    adjusted = [None] * len(p_values)
+    running = 0.0
+    for rank, (p, index) in enumerate(indexed):
+        running = max(running, min(1.0, (len(indexed) - rank) * p))
+        adjusted[index] = running
+    return adjusted
+
+
+def write_csv(path: Path, columns: tuple[str, ...], rows: list[dict]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=columns, restval="")
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({key: _cell(value) for key, value in row.items()})
+
+
+def _cell(value) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, (bool, np.bool_)):
+        return "true" if value else "false"
+    if isinstance(value, float):
+        return f"{value:.6g}"
+    return str(value)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="E4b Wavefront ablation.")
+    parser.add_argument("--split", choices=benchmarks.SPLITS, default="report")
+    parser.add_argument("--outputs", type=int, nargs="+", help="only these output sides")
+    parser.add_argument("--max-seeds", type=int, help="only the first N seeds of the split")
+    parser.add_argument("--output", type=Path, default=Path("results/e4b_wavefront.csv"))
+    parser.add_argument("--tests-output", type=Path, default=Path("results/e4b_wavefront_tests.csv"))
+    args = parser.parse_args(argv)
+    rows = run_all(benchmarks.load(), args.split, args.outputs, args.max_seeds)
+    write_csv(args.output, RUN_COLUMNS, rows)
+    write_csv(args.tests_output, TEST_COLUMNS, paired_tests(rows))
+    print(args.output)
+    print(args.tests_output)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
