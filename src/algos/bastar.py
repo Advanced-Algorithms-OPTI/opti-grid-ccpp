@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from math import hypot
+from time import perf_counter_ns
 
 import numpy as np
 
@@ -20,6 +21,9 @@ class BastarStats:
     backtracks: int
     astar_calls: int
     astar_expanded: int
+    boustrophedon_seconds: float
+    astar_seconds: float
+    frontier_update_seconds: float
 
 
 def plan(
@@ -27,8 +31,10 @@ def plan(
     backtracking_selection: str = "euclidean", astar_heuristic: str = "manhattan",
 ) -> Path:
     """Return a deterministic BA* coverage path starting at ``start``."""
-    path, _ = plan_with_stats(grid, start, seed, movement_order=movement_order,
-        backtracking_selection=backtracking_selection, astar_heuristic=astar_heuristic)
+    path, _ = _run(
+        grid, start, seed, profile=False, movement_order=movement_order,
+        backtracking_selection=backtracking_selection, astar_heuristic=astar_heuristic,
+    )
     return path
 
 
@@ -39,8 +45,26 @@ def plan_with_stats(
     """Return a BA* path and its backtracking/A* counters.
 
     ``seed`` is accepted for the common planner interface; BA* itself is
-    deterministic and does not use randomness.
+    deterministic and does not use randomness. Phase timing is enabled here,
+    but disabled by :func:`plan` to avoid profiling overhead in normal runs.
     """
+    return _run(
+        grid, start, seed, profile=True, movement_order=movement_order,
+        backtracking_selection=backtracking_selection, astar_heuristic=astar_heuristic,
+    )
+
+
+def _run(
+    grid: np.ndarray,
+    start: Cell,
+    seed: int,
+    *,
+    profile: bool,
+    movement_order: str,
+    backtracking_selection: str,
+    astar_heuristic: str,
+) -> tuple[Path, BastarStats]:
+    """Shared implementation; clock reads occur only in profiled runs."""
     del seed
     if movement_order not in {"paper", "right_before_left"}:
         raise ValueError("movement_order must be 'paper' or 'right_before_left'")
@@ -64,29 +88,56 @@ def plan_with_stats(
     backtracks = 0
     astar_calls = 0
     astar_expanded = 0
+    boustrophedon_ns = 0
+    astar_ns = 0
+    frontier_update_ns = 0
 
+    def refresh(cell: Cell) -> None:
+        nonlocal frontier_update_ns
+        before = perf_counter_ns() if profile else 0
+        _refresh_around(array, visited, cell, frontier, frontier_order)
+        if profile:
+            frontier_update_ns += perf_counter_ns() - before
+
+    def remove_frontier(cell: Cell) -> None:
+        nonlocal frontier_update_ns
+        before = perf_counter_ns() if profile else 0
+        _remove_frontier(cell, frontier)
+        if profile:
+            frontier_update_ns += perf_counter_ns() - before
+
+    before = perf_counter_ns() if profile else 0
     _refresh_frontier(array, visited, current, frontier, frontier_order)
+    if profile:
+        frontier_update_ns += perf_counter_ns() - before
     while True:
+        before = perf_counter_ns() if profile else 0
         step = _sweep_step(array, visited, current, direction, movement_order)
         if step is not None:
             next_cell, direction = step
             path.append(next_cell)
             visited.add(next_cell)
             current = next_cell
-            _refresh_around(array, visited, current, frontier, frontier_order)
+            if profile:
+                boustrophedon_ns += perf_counter_ns() - before
+            refresh(current)
             continue
+        if profile:
+            boustrophedon_ns += perf_counter_ns() - before
 
         # No unvisited 4-neighbor exists: this is a genuine critical point.
-        _remove_frontier(current, frontier)
+        remove_frontier(current)
         if backtracking_selection == "euclidean":
             target = _choose_frontier(current, frontier, frontier_order)
             candidate_path = None
         else:
-            target, candidate_path, calls, expanded = _choose_by_astar_path(
-                visited, array.shape, current, frontier, frontier_order, astar_heuristic
+            target, candidate_path, calls, expanded, selection_ns = _choose_by_astar_path(
+                visited, array.shape, current, frontier, frontier_order, astar_heuristic, profile
             )
             astar_calls += calls
             astar_expanded += expanded
+            if profile:
+                astar_ns += selection_ns
         if target is None:
             break
 
@@ -95,23 +146,33 @@ def plan_with_stats(
             visited_grid = np.zeros(array.shape, dtype=bool)
             for row, col in visited:
                 visited_grid[row, col] = True
+            before = perf_counter_ns() if profile else 0
             backtrack_path, expanded = astar(visited_grid, current, target, heuristic=astar_heuristic)
+            if profile:
+                astar_ns += perf_counter_ns() - before
             astar_expanded += expanded
         else:
             backtrack_path = candidate_path
         if backtrack_path is None:
             # A visited frontier must normally be reachable from current; a
             # stale/unreachable entry is discarded rather than looping.
-            _remove_frontier(target, frontier)
+            remove_frontier(target)
             continue
 
         path.extend(backtrack_path[1:])
         current = target
         backtracks += 1
         direction = _direction_after_path(backtrack_path, direction)
-        _refresh_around(array, visited, current, frontier, frontier_order)
+        refresh(current)
 
-    return path, BastarStats(backtracks=backtracks, astar_calls=astar_calls, astar_expanded=astar_expanded)
+    return path, BastarStats(
+        backtracks=backtracks,
+        astar_calls=astar_calls,
+        astar_expanded=astar_expanded,
+        boustrophedon_seconds=boustrophedon_ns / 1e9,
+        astar_seconds=astar_ns / 1e9,
+        frontier_update_seconds=frontier_update_ns / 1e9,
+    )
 
 
 def _sweep_step(
@@ -137,21 +198,24 @@ def _choose_frontier(current: Cell, frontier: set[Cell], order: list[Cell]) -> C
     return min(choices, key=lambda cell: hypot(cell[0] - current[0], cell[1] - current[1]))
 
 
-def _choose_by_astar_path(visited, shape, current, frontier, order, heuristic):
+def _choose_by_astar_path(visited, shape, current, frontier, order, heuristic, profile):
     visited_grid = np.zeros(shape, dtype=bool)
     for row, col in visited:
         visited_grid[row, col] = True
     best_target = best_path = None
-    calls = expanded_total = 0
+    calls = expanded_total = elapsed_total = 0
     for candidate in order:
         if candidate not in frontier:
             continue
+        before = perf_counter_ns() if profile else 0
         candidate_path, expanded = astar(visited_grid, current, candidate, heuristic=heuristic)
+        if profile:
+            elapsed_total += perf_counter_ns() - before
         calls += 1
         expanded_total += expanded
         if candidate_path is not None and (best_path is None or len(candidate_path) < len(best_path)):
             best_target, best_path = candidate, candidate_path
-    return best_target, best_path, calls, expanded_total
+    return best_target, best_path, calls, expanded_total, elapsed_total
 
 
 def _refresh_around(
