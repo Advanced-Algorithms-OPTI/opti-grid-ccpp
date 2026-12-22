@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from math import hypot
+from time import perf_counter_ns
 
 import numpy as np
 
@@ -19,11 +20,15 @@ class BastarStats:
 
     backtracks: int
     astar_calls: int
+    astar_expanded: int
+    boustrophedon_seconds: float
+    astar_seconds: float
+    frontier_update_seconds: float
 
 
 def plan(grid: np.ndarray, start: Cell, seed: int) -> Path:
     """Return a deterministic BA* coverage path starting at ``start``."""
-    path, _ = plan_with_stats(grid, start, seed)
+    path, _ = _run(grid, start, seed, profile=False)
     return path
 
 
@@ -31,8 +36,17 @@ def plan_with_stats(grid: np.ndarray, start: Cell, seed: int) -> tuple[Path, Bas
     """Return a BA* path and its backtracking/A* counters.
 
     ``seed`` is accepted for the common planner interface; BA* itself is
-    deterministic and does not use randomness.
+    deterministic and does not use randomness. Phase timing is enabled here,
+    but not in :func:`plan`, so ordinary runtime measurements avoid profiling
+    clock overhead.
     """
+    return _run(grid, start, seed, profile=True)
+
+
+def _run(
+    grid: np.ndarray, start: Cell, seed: int, *, profile: bool
+) -> tuple[Path, BastarStats]:
+    """Shared planner implementation; only instrumented calls read the clock."""
     del seed
     array = np.asarray(grid, dtype=bool)
     if array.ndim != 2:
@@ -49,20 +63,46 @@ def plan_with_stats(grid: np.ndarray, start: Cell, seed: int) -> tuple[Path, Bas
     direction = (0, 1)
     backtracks = 0
     astar_calls = 0
+    astar_expanded = 0
+    boustrophedon_ns = 0
+    astar_ns = 0
+    frontier_update_ns = 0
 
+    def refresh(cell: Cell) -> None:
+        nonlocal frontier_update_ns
+        before = perf_counter_ns() if profile else 0
+        _refresh_around(array, visited, cell, frontier, frontier_order)
+        if profile:
+            frontier_update_ns += perf_counter_ns() - before
+
+    def remove_frontier(cell: Cell) -> None:
+        nonlocal frontier_update_ns
+        before = perf_counter_ns() if profile else 0
+        _remove_frontier(cell, frontier)
+        if profile:
+            frontier_update_ns += perf_counter_ns() - before
+
+    before = perf_counter_ns() if profile else 0
     _refresh_frontier(array, visited, current, frontier, frontier_order)
+    if profile:
+        frontier_update_ns += perf_counter_ns() - before
     while True:
+        before = perf_counter_ns() if profile else 0
         step = _sweep_step(array, visited, current, direction)
         if step is not None:
             next_cell, direction = step
             path.append(next_cell)
             visited.add(next_cell)
             current = next_cell
-            _refresh_around(array, visited, current, frontier, frontier_order)
+            if profile:
+                boustrophedon_ns += perf_counter_ns() - before
+            refresh(current)
             continue
+        if profile:
+            boustrophedon_ns += perf_counter_ns() - before
 
         # No unvisited 4-neighbor exists: this is a genuine critical point.
-        _remove_frontier(current, frontier)
+        remove_frontier(current)
         target = _choose_frontier(current, frontier, frontier_order)
         if target is None:
             break
@@ -71,20 +111,31 @@ def plan_with_stats(grid: np.ndarray, start: Cell, seed: int) -> tuple[Path, Bas
         visited_grid = np.zeros(array.shape, dtype=bool)
         for row, col in visited:
             visited_grid[row, col] = True
-        backtrack_path, _ = astar(visited_grid, current, target)
+        before = perf_counter_ns() if profile else 0
+        backtrack_path, expanded = astar(visited_grid, current, target)
+        if profile:
+            astar_ns += perf_counter_ns() - before
+        astar_expanded += expanded
         if backtrack_path is None:
             # A visited frontier must normally be reachable from current; a
             # stale/unreachable entry is discarded rather than looping.
-            _remove_frontier(target, frontier)
+            remove_frontier(target)
             continue
 
         path.extend(backtrack_path[1:])
         current = target
         backtracks += 1
         direction = _direction_after_path(backtrack_path, direction)
-        _refresh_around(array, visited, current, frontier, frontier_order)
+        refresh(current)
 
-    return path, BastarStats(backtracks=backtracks, astar_calls=astar_calls)
+    return path, BastarStats(
+        backtracks=backtracks,
+        astar_calls=astar_calls,
+        astar_expanded=astar_expanded,
+        boustrophedon_seconds=boustrophedon_ns / 1e9,
+        astar_seconds=astar_ns / 1e9,
+        frontier_update_seconds=frontier_update_ns / 1e9,
+    )
 
 
 def _sweep_step(
