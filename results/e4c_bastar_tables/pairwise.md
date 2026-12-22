@@ -5,7 +5,7 @@
 | movement_order | turns90 | default | ablation | 30 | 30 | 0 | 18 | 18 | 0 | 15 | 0.6744 | 1 | false | -0.1667 | turns90 | 3 |
 | movement_order | turns180 | default | ablation | 30 | 30 | 0 | 0 | 0 | 0 | 2 | 0.5637 | 1 | false | 0.3333 | turns180 | 3 |
 | movement_order | overlap | default | ablation | 30 | 30 | 0 | 0.06488 | 0.04881 | 0 | 6 | 0.3454 | 1 | false | 0.4286 | overlap | 3 |
-| movement_order | runtime_seconds | default | ablation | 30 | 30 | 0 | 0.002386 | 0.001763 | -1.87e-05 | 183 | 0.3184 | 0.6368 | false | 0.2129 | runtime_seconds | 3 |
+| movement_order | runtime_seconds | default | ablation | 30 | 30 | 0 | 0.001575 | 0.001405 | -5.95e-05 | 221 | 0.8236 | 1 | false | 0.04946 | runtime_seconds | 3 |
 | movement_order | astar_calls | default | ablation | 30 | 30 | 0 | 2.5 | 2 | 0 | 2.5 | 0.3173 | 0.6346 | false | 0.5 | astar_calls | 3 |
 | movement_order | astar_expanded | default | ablation | 30 | 30 | 0 | 12 | 11 | 0 | 10 | 0.9165 | 0.9165 | false | -0.04762 | astar_expanded | 3 |
 | backtracking_selection | coverage | default | ablation | 30 | 30 | 0 | 1 | 1 | 0 | 0 | 1 | 1 | false | 0 | coverage | 3 |
@@ -13,7 +13,7 @@
 | backtracking_selection | turns90 | default | ablation | 30 | 30 | 0 | 18 | 18 | 0 | 0 | 1 | 1 | false | 0 | turns90 | 3 |
 | backtracking_selection | turns180 | default | ablation | 30 | 30 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | false | 0 | turns180 | 3 |
 | backtracking_selection | overlap | default | ablation | 30 | 30 | 0 | 0.06488 | 0.06488 | 0 | 0 | 1 | 1 | false | 0 | overlap | 3 |
-| backtracking_selection | runtime_seconds | default | ablation | 30 | 30 | 0 | 0.002386 | 0.003279 | -0.001582 | 48 | 4.408e-05 | 0.0001322 | true | -0.7935 | runtime_seconds | 3 |
+| backtracking_selection | runtime_seconds | default | ablation | 30 | 30 | 0 | 0.001575 | 0.002853 | -0.001356 | 42 | 2.08e-05 | 6.239e-05 | true | -0.8194 | runtime_seconds | 3 |
 | backtracking_selection | astar_calls | default | ablation | 30 | 30 | 0 | 2.5 | 25.5 | -17.5 | 0 | 0.0001314 | 0.0003943 | true | -1 | astar_calls | 3 |
 | backtracking_selection | astar_expanded | default | ablation | 30 | 30 | 0 | 12 | 289.5 | -219 | 0 | 0.0001318 | 0.0003924 | true | -1 | astar_expanded | 3 |
 | astar_heuristic | coverage | default | ablation | 30 | 30 | 0 | 1 | 1 | 0 | 0 | 1 | 1 | false | 0 | coverage | 3 |
@@ -21,6 +21,6 @@
 | astar_heuristic | turns90 | default | ablation | 30 | 30 | 0 | 18 | 18 | 0 | 0 | 1 | 1 | false | 0 | turns90 | 3 |
 | astar_heuristic | turns180 | default | ablation | 30 | 30 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | false | 0 | turns180 | 3 |
 | astar_heuristic | overlap | default | ablation | 30 | 30 | 0 | 0.06488 | 0.06488 | 0 | 0 | 1 | 1 | false | 0 | overlap | 3 |
-| astar_heuristic | runtime_seconds | default | ablation | 30 | 30 | 0 | 0.002386 | 0.002088 | 0.0001426 | 197 | 0.4771 | 0.6368 | false | 0.1527 | runtime_seconds | 3 |
+| astar_heuristic | runtime_seconds | default | ablation | 30 | 30 | 0 | 0.001575 | 0.001617 | 2.135e-05 | 227 | 0.9193 | 1 | false | 0.02366 | runtime_seconds | 3 |
 | astar_heuristic | astar_calls | default | ablation | 30 | 30 | 0 | 2.5 | 2.5 | 0 | 0 | 1 | 1 | false | 0 | astar_calls | 3 |
 | astar_heuristic | astar_expanded | default | ablation | 30 | 30 | 0 | 12 | 38.5 | -10.5 | 0 | 0.0001308 | 0.0003924 | true | -1 | astar_expanded | 3 |
