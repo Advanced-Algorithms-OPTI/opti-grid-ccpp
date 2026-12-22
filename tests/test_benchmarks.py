@@ -94,7 +94,7 @@ def test_file_family_maps_to_the_downsample_factor(tmp_path):
         pytest.skip("MovingAI maps not downloaded; see docs/benchmarks.md")
     loaded = benchmarks.load()
     factors = {(m["family"], m["resolution"]) for m in loaded.runner_maps() if m["kind"] == "file"}
-    assert ("maze", 2) in factors and ("maze", 1) in factors
+    assert ("maze-64", 2) in factors and ("maze-128", 1) in factors
     maze = next(f for f in loaded.families if f.name == "maze")
     native = benchmarks.make_instance(maze, 128, 2001)
     halved = benchmarks.make_instance(maze, 64, 2001)
@@ -111,3 +111,9 @@ def test_check_reports_a_missing_map_file(tmp_path, capsys):
     )
     problems = benchmarks.check(benchmarks.load(path), build=False)
     assert problems == ["missing map file: data/not-there.map"]
+
+
+def test_runner_rows_of_different_sizes_never_share_an_instance_key():
+    loaded = benchmarks.load()
+    keys = [(m["family"], m["resolution"]) for m in loaded.runner_maps()]
+    assert len(keys) == len(set(keys)) == len(loaded.configs())

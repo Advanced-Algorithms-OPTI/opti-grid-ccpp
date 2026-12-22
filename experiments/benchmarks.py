@@ -78,15 +78,20 @@ class Benchmarks:
                 yield make_instance(family, output, seed)
 
     def runner_maps(self) -> list[dict]:
-        """``maps:`` entries for ``src.runner`` configs. ``seeds:`` is ``self.seeds[split]``."""
+        """``maps:`` entries for ``src.runner`` configs. ``seeds:`` is ``self.seeds[split]``.
+
+        The runner CSV has no column for the grid side, so the side goes into ``family``
+        (``maze-32``, ``random20-64``); otherwise rows of different sizes share one
+        ``(family, resolution, seed)`` key and cannot be paired.
+        """
         maps = []
         for family, output in self.configs():
             if family.kind == "file":
                 level = family.level(output)
-                maps.append({"family": family.name, "kind": "file", "path": _relative(level.path),
+                maps.append({"family": f"{family.name}-{output}", "kind": "file", "path": _relative(level.path),
                              "resolution": level.factor})
             else:
-                maps.append({"family": family.name, "kind": "random", "height": output, "width": output,
+                maps.append({"family": f"{family.name}-{output}", "kind": "random", "height": output, "width": output,
                              "density": family.density, "resolution": 1})
         return maps
 

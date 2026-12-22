@@ -49,6 +49,9 @@ Mỗi họ file khai báo các `levels`: `{output, path, factor}`. `factor = 1` 
 bản đồ `random` runner ghi `resolution = 1` và cạnh nằm ở `height`/`width`, nên cột `resolution` trong CSV
 **không** cùng nghĩa giữa họ file và họ random; phân biệt bằng cột `family`.
 
+CSV của runner không có cột cạnh lưới, nên `runner_maps()` ghi cạnh vào tên họ (`maze-32`, `random20-64`). Nếu không,
+hai cạnh khác nhau của cùng họ trùng khóa `(family, resolution, seed)` và pipeline thống kê (PR 35) từ chối ghép cặp.
+
 ## Vì sao dùng bản đồ MAPF kích thước gốc
 
 Bản đồ 512×512 (`64room_000`, `maze512-16-0`) không dùng được: ở hệ số 32 trở lên chúng gần như rỗng, và ở
