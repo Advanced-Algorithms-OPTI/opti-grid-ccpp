@@ -1,0 +1,25 @@
+# Planner giả: một bước, hoặc đứng yên nếu không có ô kề tự do.
+# Cùng file này thì cùng thứ tự chạy: algo, rồi map, rồi seed.
+timeout_s: 30
+output: results/smoke.csv
+seeds: [0, 1]
+algos:
+  - name: stub
+maps:
+  - family: random
+    kind: random
+    height: 8
+    width: 8
+    density: 0.0
+    resolution: 8
+    map_seed: 0
+
+# Bản đồ từ file (MovingAI), resolution là hệ số hạ độ phân giải:
+# - family: room
+#   kind: file
+#   path: data/room.map
+#   resolution: 32
+#
+# Planner thật:
+# - name: stc
+#   entry: src.algos.stc:plan

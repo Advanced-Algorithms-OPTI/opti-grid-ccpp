@@ -96,6 +96,8 @@ Ví dụ overlap: path không lặp ô nào thì overlap = 0. Path 5 ô trong đ
 
 Runner được ghi thêm, không thay các khóa trên: thời gian chạy, số ô hoặc node đã duyệt, số lần backtrack, số lần gọi A*, bộ nhớ đỉnh, seed, phiên bản thư viện, cấu hình máy. Seed của từng instance nằm trong `configs/`.
 
+Ba số đếm do planner ghi vào `SearchCounters` (`src/api.py`): `nodes`, `backtracks`, `astar_calls`. Runner tạo một đối tượng và truyền vào `plan(..., counters=...)` khi hàm có tham số `counters`. Trường để `None`, hoặc planner không nhận `counters`, thì ô CSV để trống — không ghi 0. Thời gian chỉ bọc `plan`, không bọc `evaluate`. Quá timeout thì dòng đó ghi `timeout` và để trống metric; các lần chạy còn lại vẫn tiếp tục.
+
 ## 9. Việc chưa chốt ở đây
 
 Luật riêng của từng thuật toán (biến thể Wavefront, bảng ưu tiên BA*, chiến lược cây STC) thuộc mã giả của người phụ trách và phải đối chiếu paper. SPEC này chỉ khóa phần dùng chung để so sánh còn công bằng.
