@@ -5,6 +5,10 @@ Dự án Python >= 3.10 so sánh STC, Wavefront và BA* trên cùng bộ bản �
 SPEC.md đang chờ nhóm duyệt. Khi các nguồn mâu thuẫn, nêu điểm cần xác nhận
 và tác động cụ thể. Đối chiếu biến thể thuật toán với mã giả của task.
 
+## Commit messages
+
+Viết tiêu đề và phần mô tả của commit bằng tiếng Anh.
+
 ## Code Review Rules
 
 - Viết nhận xét bằng tiếng Việt, giữ nguyên tên hàm, cột CSV và thuật ngữ trong code.
