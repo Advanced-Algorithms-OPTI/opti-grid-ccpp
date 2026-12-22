@@ -3,6 +3,7 @@ import json
 import sys
 
 import experiments.e4c_bastar as e4c_bastar
+import pytest
 from src.algos.bastar import plan_with_stats as real_plan_with_stats
 from src.stats import load_results, compare_pairs, summarize_runs
 
@@ -89,10 +90,10 @@ def test_documented_runtime_and_rank_effect_match_saved_t33_csv():
         (row.group_dict()["factor"], row.algo_b): row
         for row in comparisons
     }
-    for factor, mode, median, iqr, p_holm, rank_biserial in (
-        ("movement_order", "ablation", "0.001405", "0.001217", "1.000", "+0.049"),
-        ("backtracking_selection", "ablation", "0.002853", "0.004029", "$6.24\\times10^{-5}$", "−0.819"),
-        ("astar_heuristic", "ablation", "0.001617", "0.000844", "1.000", "+0.024"),
+    for factor, mode, median, iqr, p_holm, p_text, rank_biserial in (
+        ("movement_order", "ablation", "0.000972", "0.000615", 0.9838335812, "0.984", "−0.006"),
+        ("backtracking_selection", "ablation", "0.001701", "0.002705", 0.0000006146728992, r"$6.15\times10^{-7}$", "−0.940"),
+        ("astar_heuristic", "ablation", "0.000998", "0.000797", 0.5976882949, "0.598", "−0.222"),
     ):
         summary = next(
             row for row in summarize_runs(
@@ -105,4 +106,5 @@ def test_documented_runtime_and_rank_effect_match_saved_t33_csv():
         assert result.p_holm is not None
         assert result.rank_biserial is not None
         assert f"{result.rank_biserial:+.3f}".replace("-", "−") == rank_biserial
-        assert median in docs and iqr in docs and p_holm in docs and rank_biserial in docs
+        assert result.p_holm == pytest.approx(p_holm, rel=1e-6)
+        assert median in docs and iqr in docs and p_text in docs and rank_biserial in docs

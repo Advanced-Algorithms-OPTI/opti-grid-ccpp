@@ -4,7 +4,7 @@ movement_order,length,default,ablation,30,30,0,126,123,0,6,0.3441184961,1,false,
 movement_order,turns90,default,ablation,30,30,0,18,18,0,15,0.6744240722,1,false,-0.1666666667,turns90,3
 movement_order,turns180,default,ablation,30,30,0,0,0,0,2,0.5637028617,1,false,0.3333333333,turns180,3
 movement_order,overlap,default,ablation,30,30,0,0.06488095238,0.04880952381,0,6,0.3454475305,1,false,0.4285714286,overlap,3
-movement_order,runtime_seconds,default,ablation,30,30,0,0.0012459,0.0014679,-0.0001271000001,146.5,0.07690656555,0.08981441706,false,-0.3698924731,runtime_seconds,3
+movement_order,runtime_seconds,default,ablation,30,30,0,0.0008777499988,0.0009720999997,-1.184999928e-05,231,0.9838335812,0.9838335812,false,-0.006451612903,runtime_seconds,3
 movement_order,astar_calls,default,ablation,30,30,0,2.5,2,0,2.5,0.3173105079,0.6346210157,false,0.5,astar_calls,3
 movement_order,astar_expanded,default,ablation,30,30,0,12,11,0,10,0.9165119079,0.9165119079,false,-0.04761904762,astar_expanded,3
 backtracking_selection,coverage,default,ablation,30,30,0,1,1,0,0,1,1,false,0,coverage,3
@@ -12,7 +12,7 @@ backtracking_selection,length,default,ablation,30,30,0,126,126,0,0,1,1,false,0,l
 backtracking_selection,turns90,default,ablation,30,30,0,18,18,0,0,1,1,false,0,turns90,3
 backtracking_selection,turns180,default,ablation,30,30,0,0,0,0,0,1,1,false,0,turns180,3
 backtracking_selection,overlap,default,ablation,30,30,0,0.06488095238,0.06488095238,0,0,1,1,false,0,overlap,3
-backtracking_selection,runtime_seconds,default,ablation,30,30,0,0.0012459,0.00191155,-0.0007684499997,40,1.597777009e-05,4.793331027e-05,true,-0.8279569892,runtime_seconds,3
+backtracking_selection,runtime_seconds,default,ablation,30,30,0,0.0008777499988,0.00170145,-0.0007438000002,14,2.048909664e-07,6.146728992e-07,true,-0.9397849462,runtime_seconds,3
 backtracking_selection,astar_calls,default,ablation,30,30,0,2.5,25.5,-17.5,0,0.0001314204445,0.0003942613336,true,-1,astar_calls,3
 backtracking_selection,astar_expanded,default,ablation,30,30,0,12,289.5,-219,0,0.000131833889,0.0003924062991,true,-1,astar_expanded,3
 astar_heuristic,coverage,default,ablation,30,30,0,1,1,0,0,1,1,false,0,coverage,3
@@ -20,6 +20,6 @@ astar_heuristic,length,default,ablation,30,30,0,126,126,0,0,1,1,false,0,length,3
 astar_heuristic,turns90,default,ablation,30,30,0,18,18,0,0,1,1,false,0,turns90,3
 astar_heuristic,turns180,default,ablation,30,30,0,0,0,0,0,1,1,false,0,turns180,3
 astar_heuristic,overlap,default,ablation,30,30,0,0.06488095238,0.06488095238,0,0,1,1,false,0,overlap,3
-astar_heuristic,runtime_seconds,default,ablation,30,30,0,0.0012459,0.001400250001,-0.0001422500009,135,0.04490720853,0.08981441706,false,-0.4193548387,runtime_seconds,3
+astar_heuristic,runtime_seconds,default,ablation,30,30,0,0.0008777499988,0.0009984499993,-7.539999933e-05,181,0.2988441475,0.5976882949,false,-0.2215053763,runtime_seconds,3
 astar_heuristic,astar_calls,default,ablation,30,30,0,2.5,2.5,0,0,1,1,false,0,astar_calls,3
 astar_heuristic,astar_expanded,default,ablation,30,30,0,12,38.5,-10.5,0,0.0001308020997,0.0003924062991,true,-1,astar_expanded,3
