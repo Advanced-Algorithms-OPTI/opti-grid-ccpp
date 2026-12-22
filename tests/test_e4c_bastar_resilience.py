@@ -91,9 +91,9 @@ def test_documented_runtime_and_rank_effect_match_saved_t33_csv():
         for row in comparisons
     }
     for factor, mode, median, iqr, p_holm, p_text, rank_biserial in (
-        ("movement_order", "ablation", "0.000972", "0.000615", 0.9838335812, "0.984", "−0.006"),
-        ("backtracking_selection", "ablation", "0.001701", "0.002705", 0.0000006146728992, r"$6.15\times10^{-7}$", "−0.940"),
-        ("astar_heuristic", "ablation", "0.000998", "0.000797", 0.5976882949, "0.598", "−0.222"),
+        ("movement_order", "ablation", "0.001000", "0.000615", 1.0, "1.000", "−0.144"),
+        ("backtracking_selection", "ablation", "0.002022", "0.003119", 0.00009148567974, r"$9.15\times10^{-5}$", "−0.806"),
+        ("astar_heuristic", "ablation", "0.001043", "0.000954", 1.0, "1.000", "−0.123"),
     ):
         summary = next(
             row for row in summarize_runs(
