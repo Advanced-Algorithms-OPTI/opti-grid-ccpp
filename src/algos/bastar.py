@@ -28,7 +28,7 @@ class BastarStats:
 
 def plan(grid: np.ndarray, start: Cell, seed: int) -> Path:
     """Return a deterministic BA* coverage path starting at ``start``."""
-    path, _ = plan_with_stats(grid, start, seed)
+    path, _ = _run(grid, start, seed, profile=False)
     return path
 
 
@@ -36,8 +36,17 @@ def plan_with_stats(grid: np.ndarray, start: Cell, seed: int) -> tuple[Path, Bas
     """Return a BA* path and its backtracking/A* counters.
 
     ``seed`` is accepted for the common planner interface; BA* itself is
-    deterministic and does not use randomness.
+    deterministic and does not use randomness. Phase timing is enabled here,
+    but not in :func:`plan`, so ordinary runtime measurements avoid profiling
+    clock overhead.
     """
+    return _run(grid, start, seed, profile=True)
+
+
+def _run(
+    grid: np.ndarray, start: Cell, seed: int, *, profile: bool
+) -> tuple[Path, BastarStats]:
+    """Shared planner implementation; only instrumented calls read the clock."""
     del seed
     array = np.asarray(grid, dtype=bool)
     if array.ndim != 2:
@@ -61,31 +70,36 @@ def plan_with_stats(grid: np.ndarray, start: Cell, seed: int) -> tuple[Path, Bas
 
     def refresh(cell: Cell) -> None:
         nonlocal frontier_update_ns
-        before = perf_counter_ns()
+        before = perf_counter_ns() if profile else 0
         _refresh_around(array, visited, cell, frontier, frontier_order)
-        frontier_update_ns += perf_counter_ns() - before
+        if profile:
+            frontier_update_ns += perf_counter_ns() - before
 
     def remove_frontier(cell: Cell) -> None:
         nonlocal frontier_update_ns
-        before = perf_counter_ns()
+        before = perf_counter_ns() if profile else 0
         _remove_frontier(cell, frontier)
-        frontier_update_ns += perf_counter_ns() - before
+        if profile:
+            frontier_update_ns += perf_counter_ns() - before
 
-    before = perf_counter_ns()
+    before = perf_counter_ns() if profile else 0
     _refresh_frontier(array, visited, current, frontier, frontier_order)
-    frontier_update_ns += perf_counter_ns() - before
+    if profile:
+        frontier_update_ns += perf_counter_ns() - before
     while True:
-        before = perf_counter_ns()
+        before = perf_counter_ns() if profile else 0
         step = _sweep_step(array, visited, current, direction)
         if step is not None:
             next_cell, direction = step
             path.append(next_cell)
             visited.add(next_cell)
             current = next_cell
-            boustrophedon_ns += perf_counter_ns() - before
+            if profile:
+                boustrophedon_ns += perf_counter_ns() - before
             refresh(current)
             continue
-        boustrophedon_ns += perf_counter_ns() - before
+        if profile:
+            boustrophedon_ns += perf_counter_ns() - before
 
         # No unvisited 4-neighbor exists: this is a genuine critical point.
         remove_frontier(current)
@@ -97,9 +111,10 @@ def plan_with_stats(grid: np.ndarray, start: Cell, seed: int) -> tuple[Path, Bas
         visited_grid = np.zeros(array.shape, dtype=bool)
         for row, col in visited:
             visited_grid[row, col] = True
-        before = perf_counter_ns()
+        before = perf_counter_ns() if profile else 0
         backtrack_path, expanded = astar(visited_grid, current, target)
-        astar_ns += perf_counter_ns() - before
+        if profile:
+            astar_ns += perf_counter_ns() - before
         astar_expanded += expanded
         if backtrack_path is None:
             # A visited frontier must normally be reachable from current; a

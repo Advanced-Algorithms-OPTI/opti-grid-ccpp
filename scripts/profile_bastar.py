@@ -29,7 +29,9 @@ def main() -> None:
     print("Bản đồ | Ô trống | Số lần gọi A* | Node A* mở rộng | Quét % | A* % | Cập nhật frontier %")
     print("--- | ---: | ---: | ---: | ---: | ---: | ---:")
     for name, grid, start in maps():
-        path, stats = plan_with_stats(grid, start, seed=0)
+        # Keep the evaluator's reference map immutable if a planner ever
+        # mutates its input in place.
+        path, stats = plan_with_stats(grid.copy(), start, seed=0)
         metrics = evaluate(grid, start, path)
         if not metrics["valid"] or metrics["coverage"] != 1:
             raise RuntimeError(f"BA* không phủ hợp lệ bản đồ {name}: {metrics}")
