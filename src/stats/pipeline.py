@@ -19,6 +19,15 @@ controlled by ``holm_scope`` in :func:`compare_pairs`:
 - ``"per_metric"``: all ``(config, algo_a, algo_b)`` comparisons sharing the
   same ``metric`` across all configurations in the table.
 - ``"all"``: all pairwise comparisons across every configuration and metric.
+
+Instance pairing key
+--------------------
+The default pairing key is ``(family, resolution, seed)`` (or
+``(map, resolution, seed)``). Because runner CSVs do not include a grid-size
+column, configs that contain multiple grid sizes sharing the same ``family``
+and ``resolution`` must encode the size in ``family`` (e.g. ``maze_64``,
+``maze_128``); otherwise :func:`compare_pairs` rejects the duplicate key
+with ``ValueError`` rather than silently mis-pairing instances.
 """
 
 from __future__ import annotations
@@ -522,7 +531,10 @@ def compare_pairs(
         ``("family", "resolution", "seed")`` or ``("map", "resolution", "seed")``).
         Every compared pair of algorithms must share the exact same set of
         instance IDs within each configuration, with no duplicates; otherwise
-        ``ValueError`` is raised.
+        ``ValueError`` is raised. Note: runner CSVs do not record grid
+        dimensions, so configs with multiple map sizes at the same
+        ``resolution`` should include the size in ``family`` (e.g.
+        ``maze_64``) to keep instance keys unique.
     pairs:
         Optional explicit sequence of ``(algo_a, algo_b)`` pairs. When omitted,
         all unordered pairs of algorithms present in the dataset are compared.
