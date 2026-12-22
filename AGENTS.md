@@ -8,12 +8,36 @@ và tác động cụ thể. Đối chiếu biến thể thuật toán với mã
 ## Code Review Rules
 
 - Viết nhận xét bằng tiếng Việt, giữ nguyên tên hàm, cột CSV và thuật ngữ trong code.
-- Chỉ báo lỗi do diff gây ra hoặc làm trầm trọng hơn. Gắn từng lỗi vào dòng
-  thay đổi nhỏ nhất có liên quan. Nêu đầu vào tái hiện, kết quả thực tế,
-  kết quả mong đợi và cách kiểm thử hồi quy. Bỏ qua góp ý thuần phong cách.
-- Ưu tiên P1 khi thay đổi âm thầm làm sai kết quả so sánh, chấp nhận đường đi
-  sai, gây mất khả năng tái lập hoặc khiến cả batch dừng trên đầu vào hợp lệ.
-  Không coi phần việc thuộc issue khác chưa triển khai là lỗi của PR.
+- Chỉ báo lỗi do diff gây ra hoặc làm trầm trọng hơn. Bỏ qua góp ý thuần
+  phong cách và phần việc thuộc issue khác chưa triển khai. Nếu PR mới phụ
+  thuộc vào code chưa merge, nêu lỗi cụ thể khi chạy PR trên nhánh đích.
+
+### Mức độ nghiêm trọng
+
+Xếp lỗi theo tác động thực tế, từ cao xuống thấp. Ưu tiên sửa P0 và P1 trước khi merge.
+
+| Mức | Tiêu chí |
+| --- | --- |
+| Critical (P0) | Gây mất dữ liệu không thể khôi phục hoặc làm sai toàn bộ kết quả thí nghiệm chính. |
+| High (P1) | Âm thầm làm sai so sánh, chấp nhận path sai, mất khả năng tái lập, dừng cả batch trên đầu vào hợp lệ hoặc chặn toàn bộ test suite. |
+| Medium (P2) | Lỗi có phạm vi giới hạn, chẳng hạn hiển thị sai độ phân tán hoặc số mẫu dù metric gốc vẫn đúng. |
+| Low (P3) | Ảnh hưởng nhỏ nhưng xác định được trên một trường hợp cụ thể. |
+
+### Nhận xét và đề xuất sửa
+
+- Mỗi nhận xét tập trung vào một lỗi, mở đầu bằng mức độ và tiêu đề ngắn,
+  ví dụ `[High · P1] Hai planner bị gộp vào cùng một đường fit`. Gắn nhận xét
+  vào dòng hoặc đoạn thay đổi nhỏ nhất gây lỗi.
+- Nêu đầu vào hoặc lệnh tái hiện, kết quả thực tế và mong đợi, nguyên nhân,
+  tác động, cách sửa và test hồi quy với điều kiện kiểm tra cụ thể.
+  Phân biệt kết quả đã chạy với nhận định từ việc đọc code.
+- Dùng khối `suggestion` của GitHub khi đoạn thay thế áp dụng được trực tiếp
+  vào các dòng đã chọn. Nếu cần sửa nhiều nơi, chỉ rõ từng vị trí, thứ tự
+  và các bước phụ thuộc. Dùng code mẫu khi một thay đổi riêng lẻ chưa đủ.
+- Mặc định báo cáo trong chat. Chỉ đăng hoặc sửa nhận xét trên GitHub khi
+  người dùng yêu cầu, đúng phạm vi và mức độ được chọn. Khi review lại,
+  kiểm tra commit mới nhất và các thảo luận hiện có. Nếu được yêu cầu cập nhật,
+  sửa nhận xét của mình trong luồng cũ để tránh trùng lặp.
 
 ### Lưới và planner
 
@@ -43,7 +67,28 @@ và tác động cụ thể. Đối chiếu biến thể thuật toán với mã
 - Khi ghép cặp thống kê, đối chiếu đúng instance và seed. Loại kết quả
   không hợp lệ khỏi so sánh metric, báo số lần lỗi và timeout riêng.
 
+### CSV, thống kê và biểu đồ
+
+- Kiểm tra tên planner, cấu hình bản đồ và khóa nhóm. Thử hai entry cùng
+  tên hàm và hai mật độ vật cản cùng kích thước. Không gộp các nhóm khác
+  nhau vào cùng median hoặc đường fit ngoài chủ đích của thí nghiệm.
+- Đối chiếu `N` với kích thước lưới thực tế sau khi hạ độ phân giải.
+  Với bản đồ từ file, `resolution` có thể là hệ số hạ độ phân giải.
+  Kiểm tra slope bằng dữ liệu có quan hệ đã biết.
+- Khi sinh lại báo cáo từ CSV, đối chiếu cấu hình thí nghiệm, seed, thông tin
+  máy đo và phiên bản thư viện với bản gốc. Thử đổi máy tạo báo cáo.
+  Metadata thiếu phải để trống hoặc ghi `unknown`, tránh lấy từ máy khác.
+- Đối chiếu nhãn trục, legend và số mẫu với dữ liệu thực sự dùng cho từng
+  metric, kể cả khi có timeout hoặc counter trống. Với thanh biểu diễn
+  khoảng tứ phân vị, thử mẫu lệch `[1, 2, 3, 6, 7]`. Hai đầu phải là
+  Q1 = 2 và Q3 = 6, median = 3 và IQR = 4.
+
 ## Kiểm chứng
+
+Khi review, kiểm tra đúng commit của PR và các PR phụ thuộc. Chạy toàn bộ
+test trên PR đang xét trước khi ghép thử với PR khác. Báo riêng từng kết quả.
+Tái hiện lỗi và thử đề xuất sửa trong bản làm việc tạm khi có thể. Kiểm tra
+test hồi quy thất bại trước khi sửa và thành công sau khi sửa.
 
 Cài phụ thuộc bằng `python -m pip install -r requirements.txt` trong môi trường ảo.
 Chạy `python -m pytest -q` từ thư mục gốc. Với thay đổi runner, kiểm tra thêm
