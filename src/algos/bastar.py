@@ -65,6 +65,12 @@ def plan_with_stats(grid: np.ndarray, start: Cell, seed: int) -> tuple[Path, Bas
         _refresh_around(array, visited, cell, frontier, frontier_order)
         frontier_update_ns += perf_counter_ns() - before
 
+    def remove_frontier(cell: Cell) -> None:
+        nonlocal frontier_update_ns
+        before = perf_counter_ns()
+        _remove_frontier(cell, frontier)
+        frontier_update_ns += perf_counter_ns() - before
+
     before = perf_counter_ns()
     _refresh_frontier(array, visited, current, frontier, frontier_order)
     frontier_update_ns += perf_counter_ns() - before
@@ -81,7 +87,7 @@ def plan_with_stats(grid: np.ndarray, start: Cell, seed: int) -> tuple[Path, Bas
             continue
 
         # No unvisited 4-neighbor exists: this is a genuine critical point.
-        _remove_frontier(current, frontier)
+        remove_frontier(current)
         target = _choose_frontier(current, frontier, frontier_order)
         if target is None:
             break
@@ -97,7 +103,7 @@ def plan_with_stats(grid: np.ndarray, start: Cell, seed: int) -> tuple[Path, Bas
         if backtrack_path is None:
             # A visited frontier must normally be reachable from current; a
             # stale/unreachable entry is discarded rather than looping.
-            _remove_frontier(target, frontier)
+            remove_frontier(target)
             continue
 
         path.extend(backtrack_path[1:])
