@@ -16,3 +16,17 @@ class Planner(Protocol):
         ``grid`` is a 2-D ``numpy.ndarray`` of bool, ``True`` = free.
         ``start`` is ``(row, column)``. ``seed`` makes the result deterministic.
         """
+
+
+class SearchCounters:
+    """Counts a planner may fill in. The runner logs only fields that are set.
+
+    ``plan`` stays ``plan(grid, start, seed)``. A planner that measures these
+    counts also accepts ``counters`` and assigns the fields it actually has.
+    Leave the others as ``None`` so the CSV stays blank instead of zero.
+    """
+
+    def __init__(self) -> None:
+        self.nodes: int | None = None
+        self.backtracks: int | None = None
+        self.astar_calls: int | None = None
