@@ -2,13 +2,22 @@ import csv
 import subprocess
 import sys
 from pathlib import Path
+from unittest import mock
 
+import matplotlib.pyplot as plt
+import numpy as np
 import pytest
 
 from experiments.e2_scaling import (
+    _compute_quartile_yerr,
+    _parse_algo_arg,
+    _plot_panel,
     analyze_csv,
+    collect_machine_info,
+    e2_family_name,
     fit_log_log,
     fit_scaling,
+    main as e2_main,
     run_experiment,
     summarize_scaling,
 )
@@ -42,18 +51,25 @@ def _runner_row(**overrides: object) -> dict[str, object]:
             "python": "3.11.4",
             "libraries": "numpy==2.2.2;scipy==1.15.2",
             "platform": "TestOS-1.0",
+            "processor": "CPU-A",
+            "cpu_count": "8",
         }
     )
     base.update(overrides)
     return base
 
 
-def _write_csv(path: Path, rows: list[dict[str, object]]) -> Path:
+def _write_csv(
+    path: Path,
+    rows: list[dict[str, object]],
+    fieldnames: list[str] | None = None,
+) -> Path:
+    cols = fieldnames if fieldnames is not None else list(rows[0].keys())
     with path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(RUNNER_COLUMNS), lineterminator="\n")
+        writer = csv.DictWriter(handle, fieldnames=cols, lineterminator="\n")
         writer.writeheader()
         for row in rows:
-            writer.writerow(row)
+            writer.writerow({k: row.get(k, "") for k in cols})
     return path
 
 
@@ -85,7 +101,6 @@ def test_summarize_fit_and_regenerate_plots_from_csv(tmp_path: Path):
     for side in (32, 64, 128, 256):
         n = side * side
         for seed in range(5):
-            # stc: linear runtime and nodes = N / 4
             rows.append(
                 _runner_row(
                     algo="stc",
@@ -96,7 +111,6 @@ def test_summarize_fit_and_regenerate_plots_from_csv(tmp_path: Path):
                     runtime_s=1e-6 * n * (1.0 + 0.01 * (seed - 2)),
                 )
             )
-            # bastar: blank nodes, superlinear runtime ~ N^1.2, cells traversed = N
             rows.append(
                 _runner_row(
                     algo="bastar",
@@ -107,7 +121,6 @@ def test_summarize_fit_and_regenerate_plots_from_csv(tmp_path: Path):
                     runtime_s=2e-6 * (n ** 1.2) * (1.0 + 0.01 * (seed - 2)),
                 )
             )
-    # Add one invalid row and one timeout row to confirm they are excluded from medians
     rows.append(
         _runner_row(
             algo="stc",
@@ -154,18 +167,202 @@ def test_summarize_fit_and_regenerate_plots_from_csv(tmp_path: Path):
     written = analyze_csv(raw_csv, out_dir)
     assert written["summary_csv"].is_file()
     assert written["fits_csv"].is_file()
-    assert written["plot_stc"].is_file()
-    assert written["plot_bastar"].is_file()
     assert written["plot_stc"].read_bytes().startswith(PNG_MAGIC)
     assert written["plot_bastar"].read_bytes().startswith(PNG_MAGIC)
 
-    # Machine configuration is recorded inside the CSV files
     with written["fits_csv"].open("r", newline="", encoding="utf-8") as handle:
         fit_rows = list(csv.DictReader(handle))
     assert len(fit_rows) == 4
+    assert all(r["family"] == "e2_open" for r in fit_rows)
     assert all(r["platform"] == "TestOS-1.0" for r in fit_rows)
     assert all(r["python"] == "3.11.4" for r in fit_rows)
-    assert all(r["processor"] != "" for r in fit_rows)
+    assert all(r["processor"] == "CPU-A" for r in fit_rows)
+    assert all(r["cpu_count"] == "8" for r in fit_rows)
+
+
+def test_parse_algo_entries_and_reject_duplicate_aliases(tmp_path: Path):
+    """P1 regression: entry points ending in :plan stay distinct and duplicate aliases fail."""
+    assert _parse_algo_arg("src.algos.stc:plan") == ("stc", "src.algos.stc:plan")
+    assert _parse_algo_arg("src.algos.bastar:plan") == ("bastar", "src.algos.bastar:plan")
+    assert _parse_algo_arg("custom.mod:plan") == ("custom.mod:plan", "custom.mod:plan")
+
+    out_dir = tmp_path / "check_algos"
+    rc = e2_main(
+        [
+            "--algos",
+            "src.algos.stc:plan",
+            "src.algos.bastar:plan",
+            "--sides",
+            "8",
+            "16",
+            "--seeds",
+            "0",
+            "1",
+            "--output-dir",
+            str(out_dir),
+        ]
+    )
+    assert rc == 0
+    with (out_dir / "e2_scaling_summary.csv").open("r", newline="", encoding="utf-8") as handle:
+        summary_rows = list(csv.DictReader(handle))
+    assert len(summary_rows) == 4
+    assert {r["algo"] for r in summary_rows} == {"stc", "bastar"}
+    assert all(r["n_valid"] == "2" for r in summary_rows)
+    assert (out_dir / "e2_scaling_stc.png").read_bytes().startswith(PNG_MAGIC)
+    assert (out_dir / "e2_scaling_bastar.png").read_bytes().startswith(PNG_MAGIC)
+
+    dup_dir = tmp_path / "dup_algos"
+    rc_dup = e2_main(
+        [
+            "--algos",
+            "a=src.algos.stc:plan",
+            "a=src.algos.bastar:plan",
+            "--sides",
+            "8",
+            "16",
+            "--seeds",
+            "0",
+            "--output-dir",
+            str(dup_dir),
+        ]
+    )
+    assert rc_dup == 2
+    assert not (dup_dir / "e2_scaling_runs.csv").exists()
+
+
+def test_reject_non_e2_movingai_csv_and_mixed_families(tmp_path: Path):
+    """P1 & P2 regression: reject non-E2 CSVs (e.g. MovingAI) and mixed E2 families."""
+    movingai_csv = _write_csv(
+        tmp_path / "movingai.csv",
+        [
+            _runner_row(family="room", resolution=1, seed=0, nodes=16, runtime_s=0.002),
+            _runner_row(family="room", resolution=2, seed=0, nodes=4, runtime_s=0.001),
+        ],
+    )
+    out_dir = tmp_path / "check_map"
+    rc = e2_main(["--from-csv", str(movingai_csv), "--output-dir", str(out_dir)])
+    assert rc == 2
+    assert not (out_dir / "e2_scaling_fits.csv").exists()
+
+    # Density encoding distinguishes 0 vs 0.2, and mixing both fails clearly
+    assert e2_family_name(0.0) == "e2_open"
+    assert e2_family_name(0.2) == "e2_random_density_0.2"
+
+    mixed_csv = _write_csv(
+        tmp_path / "mixed.csv",
+        [
+            _runner_row(family="e2_open", resolution=8, seed=0, nodes=16, runtime_s=0.001),
+            _runner_row(family="e2_random_density_0.2", resolution=8, seed=0, nodes=10, runtime_s=0.001),
+        ],
+    )
+    with pytest.raises(ValueError, match="Mixed E2 map configurations"):
+        analyze_csv(mixed_csv, tmp_path / "mixed_out")
+
+
+def test_density_recorded_in_family_column(tmp_path: Path):
+    """P2 regression: obstacle density is encoded in family across raw/summary/fits CSVs."""
+    open_dir = tmp_path / "open"
+    obs_dir = tmp_path / "obstacles"
+    run_experiment(
+        output_dir=open_dir,
+        sides=(8, 16),
+        seeds=(0, 1),
+        density=0.0,
+        algos=[("stc", "src.algos.stc:plan")],
+    )
+    run_experiment(
+        output_dir=obs_dir,
+        sides=(8, 16),
+        seeds=(0, 1),
+        density=0.2,
+        algos=[("stc", "src.algos.stc:plan")],
+    )
+
+    for name in ("e2_scaling_runs.csv", "e2_scaling_summary.csv", "e2_scaling_fits.csv"):
+        with (open_dir / name).open("r", newline="", encoding="utf-8") as handle:
+            assert {r["family"] for r in csv.DictReader(handle)} == {"e2_open"}
+        with (obs_dir / name).open("r", newline="", encoding="utf-8") as handle:
+            assert {r["family"] for r in csv.DictReader(handle)} == {"e2_random_density_0.2"}
+
+
+def test_from_csv_preserves_recorded_cpu_and_handles_legacy_csv(tmp_path: Path):
+    """P1 regression: --from-csv uses recorded CPU metadata, never the regenerating host's CPU."""
+    run_dir = tmp_path / "machine_a"
+    with mock.patch("platform.processor", return_value="CPU-A"), mock.patch("os.cpu_count", return_value=8):
+        written = run_experiment(
+            output_dir=run_dir,
+            sides=(8, 16),
+            seeds=(0, 1),
+            algos=[("stc", "src.algos.stc:plan")],
+        )
+
+    regen_dir = tmp_path / "machine_b"
+    with mock.patch("platform.processor", return_value="OtherCPU"), mock.patch("os.cpu_count", return_value=100):
+        regen = analyze_csv(written["raw_csv"], regen_dir)
+
+    for key in ("summary_csv", "fits_csv"):
+        with regen[key].open("r", newline="", encoding="utf-8") as handle:
+            rows = list(csv.DictReader(handle))
+        assert rows
+        assert all(r["processor"] == "CPU-A" for r in rows)
+        assert all(r["cpu_count"] == "8" for r in rows)
+
+    # Legacy CSV lacking processor and cpu_count resolves to unknown / None
+    legacy_rows = [{k: v for k, v in _runner_row().items() if k not in ("processor", "cpu_count")}]
+    with mock.patch("platform.processor", return_value="OtherCPU"), mock.patch("os.cpu_count", return_value=100):
+        info = collect_machine_info(legacy_rows)
+    assert info.processor == "unknown"
+    assert info.cpu_count is None
+
+    # Inconsistent CPU metadata across rows is rejected
+    bad_rows = [_runner_row(processor="CPU-A", cpu_count="8"), _runner_row(processor="CPU-B", cpu_count="16")]
+    with pytest.raises(ValueError, match="Inconsistent CPU metadata"):
+        collect_machine_info(bad_rows)
+
+
+def test_plot_legend_and_asymmetric_quartile_error_bars():
+    """P2 regression: legend uses generic 'Median' and errorbar spans exact [Q1, Q3]."""
+    # Skewed sample [1, 2, 3, 6, 7] -> Q1=2, median=3, Q3=6 => lower=1, upper=3
+    lower, upper = _compute_quartile_yerr(np.array([3.0]), [2.0], [6.0])
+    assert lower == pytest.approx([1.0])
+    assert upper == pytest.approx([3.0])
+
+    # Symmetric sample [2, 3, 4, 5, 6] -> Q1=3, median=4, Q3=5 => lower=1, upper=1
+    sym_lo, sym_hi = _compute_quartile_yerr(np.array([4.0]), [3.0], [5.0])
+    assert sym_lo == pytest.approx([1.0])
+    assert sym_hi == pytest.approx([1.0])
+
+    # Zero-IQR sample -> lower=0, upper=0
+    zero_lo, zero_hi = _compute_quartile_yerr(np.array([4.0]), [4.0], [4.0])
+    assert zero_lo == pytest.approx([0.0])
+    assert zero_hi == pytest.approx([0.0])
+
+    # Zero Q1 on log axis -> omit lower bar instead of fabricating a positive substitute
+    q0_lo, q0_hi = _compute_quartile_yerr(np.array([2.0]), [0.0], [5.0])
+    assert q0_lo == pytest.approx([0.0])
+    assert q0_hi == pytest.approx([3.0])
+
+    fig, ax = plt.subplots()
+    try:
+        _plot_panel(
+            ax,
+            ns=[64, 256],
+            ys=[3.0, 12.0],
+            q25s=[2.0, 9.0],
+            q75s=[6.0, 20.0],
+            fit=None,
+            ylabel="Median runtime (s)",
+            title="Test",
+            color="#1769aa",
+        )
+        _, labels = ax.get_legend_handles_labels()
+        assert "Median" in labels
+        assert all("5 seeds" not in label for label in labels)
+        ymin, ymax = ax.get_ylim()
+        assert ymin < 2.0
+        assert ymax > 20.0
+    finally:
+        plt.close(fig)
 
 
 def test_run_experiment_small_and_cli_from_csv(tmp_path: Path):
@@ -182,7 +379,6 @@ def test_run_experiment_small_and_cli_from_csv(tmp_path: Path):
     assert written["plot_stc"].read_bytes().startswith(PNG_MAGIC)
     assert written["plot_bastar"].read_bytes().startswith(PNG_MAGIC)
 
-    # Regenerate into a fresh directory purely from the raw CSV via CLI
     regen_dir = tmp_path / "cli_regen"
     proc = subprocess.run(
         [
