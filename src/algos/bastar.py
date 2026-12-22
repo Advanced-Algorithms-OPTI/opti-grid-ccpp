@@ -77,14 +77,15 @@ def plan_with_stats(grid: np.ndarray, start: Cell, seed: int) -> tuple[Path, Bas
     while True:
         before = perf_counter_ns()
         step = _sweep_step(array, visited, current, direction)
-        boustrophedon_ns += perf_counter_ns() - before
         if step is not None:
             next_cell, direction = step
             path.append(next_cell)
             visited.add(next_cell)
             current = next_cell
+            boustrophedon_ns += perf_counter_ns() - before
             refresh(current)
             continue
+        boustrophedon_ns += perf_counter_ns() - before
 
         # No unvisited 4-neighbor exists: this is a genuine critical point.
         remove_frontier(current)
