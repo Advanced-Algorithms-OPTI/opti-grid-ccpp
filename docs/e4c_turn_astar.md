@@ -1,27 +1,45 @@
 # T46 — A* phạt quay trong BA*
 
-Chạy từ thư mục gốc bằng:
+Chạy từ thư mục gốc:
 
 ```powershell
 python experiments/e4c_turn_astar.py
 ```
 
-Script dùng cùng `configs/e4c_bastar.json` như E4c, cố định thứ tự chuyển động
-và Euclid để chọn backtracking point, rồi chỉ thay λ. CSV đầu ra mặc định là
-`results/e4c_turn_astar.csv`; mỗi dòng ghi instance/seed, λ, metric từ
-`evaluate`, runtime, số lần gọi A*, số node mở rộng và trạng thái admissible.
+Thí nghiệm dùng cùng 30 instance nhỏ của E4c, cố định thứ tự chuyển động và
+tiêu chí Euclid, chỉ thay $\lambda\in\{0,0.25,0.5,1,2\}$. CSV ghi metric từ
+evaluator, runtime, số lần gọi A*, số node mở rộng và trạng thái admissible.
 
-Chi phí một bước là `1 + λ * turn`; `turn=1` khi hướng mới khác hướng trước
-(quay 90° hoặc 180°), ngược lại bằng 0. Với bước đầu của một đoạn A*, hướng
-trước được truyền từ đường BA* đã đi nếu có.
+Với path $P=(v_0,\ldots,v_L)$, hướng bước $d_i=v_i-v_{i-1}$ và
+$\tau_i=\mathbb{I}[d_i\ne d_{i-1}]$ cho $i>1$ (còn $\tau_1=0$), hàm mục tiêu là
+\[
+J_\lambda(P)=\sum_{i=1}^L(1+\lambda\tau_i)
+=L+\lambda(T_{90}+T_{180}).
+\]
+Đổi hướng 90° và 180° đều nhận cùng một khoản phạt. Khi bắt đầu một đoạn
+backtracking, hướng ngay trước đoạn đó được dùng nếu đã có.
 
-Heuristic Manhattan vẫn admissible (và consistent) cho mọi λ không âm: mỗi
-bước có chi phí ít nhất 1, nên chi phí còn lại không thể nhỏ hơn khoảng cách
-Manhattan. Vì vậy A* tối ưu theo **hàm mục tiêu có phạt quay**. Với λ>0, điều
-này không khẳng định đường đi tối ưu theo độ dài đơn thuần; CSV không gắn nhãn
-tối ưu độ dài.
+Manhattan vẫn admissible và consistent với mọi $\lambda\geq0$, vì mỗi bước
+có chi phí ít nhất 1. A* vì thế tối ưu theo hàm mục tiêu $J_\lambda$; với
+$\lambda>0$, không khẳng định tối ưu theo độ dài thuần.
 
-Kết quả chạy hiện tại trên manifest nhỏ E4c cho thấy λ=0 khớp độ dài, turns,
-overlap và số node với BA* mặc định trên ba instance. Test riêng so sánh λ=0
-với `src/algos/astar.py` trên 24 cặp start–goal tương ứng các ca trong test
-T21; tất cả cho cùng độ dài (kể cả cặp không có đường đi).
+## Kết quả mô tả
+
+Median (IQR) trên 30 instance cho từng giá trị $\lambda$:
+
+| $\lambda$ | Độ dài | Quay 90° | Quay 180° | Overlap | Runtime (s) | Gọi A* | Node mở rộng |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | 126 (72.75) | 18 (28.50) | 0 (8.75) | 0.06488 (0.8792) | 0.002263 (0.001731) | 2.5 (8.75) | 12 (58) |
+| 0.25 | 126 (72.75) | 18 (28.50) | 0 (8.75) | 0.06488 (0.8792) | 0.002425 (0.001553) | 2.5 (8.75) | 12 (58) |
+| 0.5 | 126 (72.75) | 18 (28.50) | 0 (8.75) | 0.06488 (0.8792) | 0.002109 (0.001959) | 2.5 (8.75) | 12 (58) |
+| 1 | 126 (72.75) | 18 (28.50) | 0 (8.75) | 0.06488 (0.8792) | 0.002084 (0.001780) | 2.5 (8.75) | 12 (58) |
+| 2 | 126 (72.75) | 18 (28.50) | 0 (8.75) | 0.06488 (0.8792) | 0.002132 (0.001677) | 2.5 (8.75) | 13 (58) |
+
+Coverage bằng 1 cho cả 150 lượt chạy. Trên tập này, tăng $\lambda$ chưa làm
+thay đổi median độ dài, lượt quay hoặc overlap; số node mở rộng chỉ tăng nhẹ
+ở median khi $\lambda=2$. Do đó chưa quan sát được lợi ích giảm lượt quay
+trong tập instance hiện tại. Runtime chỉ đo một lần trên mỗi instance–$\lambda$,
+nên các thay đổi nhỏ về runtime cần được diễn giải thận trọng.
+
+Với $\lambda=0$, đường có cùng độ dài như A* Manhattan trên 24 cặp
+start--goal dùng để kiểm tra T21, bao gồm các cặp không có đường đi.

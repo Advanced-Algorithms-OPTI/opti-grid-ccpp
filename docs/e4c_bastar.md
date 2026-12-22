@@ -1,54 +1,71 @@
 # T41 — Ablation E4c cho BA*
 
-Chạy từ thư mục gốc dự án:
+Chạy từ thư mục gốc:
 
 ```powershell
 python experiments/e4c_bastar.py
 ```
 
-Kết quả CSV mặc định được ghi vào `results/e4c_bastar.csv`. Có thể thay tệp
-cấu hình instance và đường dẫn đầu ra bằng `--config` và `--output`. Mỗi dòng
-CSV có `variant`, `changed_factor`, `changed_setting` cùng toàn bộ tham số
-đang dùng, nên xác định được chính xác yếu tố được đổi. Tất cả biến thể chạy
-trên cùng instance và seed; `default` là paper / Euclid / Manhattan, các biến
-thể còn lại mỗi lần chỉ đổi một yếu tố.
+## Thiết kế
 
-## Cấu hình đối chứng
+Thí nghiệm dùng 30 instance nhỏ: 10 phòng (8–10 hàng, 12–21 cột), 10 răng
+lược (9/11/13 hàng, 13–31 cột) và 10 xoắn ốc (9×9 đến 27×27). ID instance
+duy nhất; mỗi instance có start cố định và seed cấu hình bằng 0. Baseline và
+các biến thể dùng đúng cùng lưới/start. Baseline dùng thứ tự thẳng–trái–phải–
+ngược, chọn frontier theo Euclid, heuristic Manhattan. Mỗi biến thể sau chỉ
+đổi một yếu tố:
 
-| Biến thể | Thứ tự chuyển động | Chọn điểm backtracking | Heuristic A* | Yếu tố thay đổi |
-| --- | --- | --- | --- | --- |
-| `default` | Theo paper (thẳng, trái, phải, sau) | Euclid | Manhattan | Không — mốc đối chứng |
-| `movement_order` | Thẳng, phải, trái, sau | Euclid | Manhattan | Thứ tự trái/phải |
-| `backtracking_selection` | Theo paper | Độ dài đường A* thực | Manhattan | Cách chọn điểm |
-| `astar_heuristic` | Theo paper | Euclid | 0 (Dijkstra) | Heuristic A* |
+| Yếu tố | Baseline | Ablation |
+| --- | --- | --- |
+| Thứ tự chuyển động | Trái trước phải | Phải trước trái |
+| Chọn backtracking point | Khoảng cách Euclid | Độ dài đường A* thực |
+| Heuristic A* | Manhattan | 0 (Dijkstra) |
 
-Khi chọn theo độ dài đường A*, chương trình tìm đường từ vị trí hiện tại tới
-từng điểm trong frontier, chọn đường ngắn nhất và dùng lại đường đó để
-backtracking. Vì vậy số lần gọi A* và số node mở rộng tăng, được tính đầy đủ
-trong CSV.
+## Thống kê ghép cặp
 
-## Kết quả lần chạy
+Các dòng thí nghiệm được đưa vào pipeline T33 dưới dạng cặp baseline/ablation
+cho từng instance và yếu tố. Dùng Wilcoxon signed-rank hai phía trên 30 cặp;
+hiệu chỉnh Holm theo metric qua ba yếu tố, ngưỡng $\alpha=0.05$. Bảng mô tả
+ghi median (IQR); runtime là giây.
 
-Sinh bằng `python experiments/e4c_bastar.py --output results/e4c_bastar.csv`
-ngày 17/12/2026. Số liệu dưới đây lấy trực tiếp từ CSV; độ dài là số bước,
-các số lần A* và node mở rộng được cộng từ toàn bộ lần gọi của instance.
+| Yếu tố / mức | Độ dài | Quay 90° | Quay 180° | Overlap | Runtime | Gọi A* | Node mở rộng |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mặc định (đổi thứ tự) | 126 (72.75) | 18 (28.50) | 0 (8.75) | 0.06488 (0.8792) | 0.002229 (0.001437) | 2.5 (8.75) | 12 (58) |
+| Phải trước trái | 123 (72.50) | 18 (22.75) | 0 (8.75) | 0.04881 (0.8792) | 0.001952 (0.001143) | 2 (8.75) | 11 (58) |
+| Mặc định (chọn điểm) | 126 (72.75) | 18 (28.50) | 0 (8.75) | 0.06488 (0.8792) | 0.002229 (0.001437) | 2.5 (8.75) | 12 (58) |
+| Chọn theo độ dài A* | 126 (72.75) | 18 (28.50) | 0 (8.75) | 0.06488 (0.8792) | 0.003697 (0.006060) | 25.5 (54.5) | 289.5 (1026.25) |
+| Mặc định (heuristic) | 126 (72.75) | 18 (28.50) | 0 (8.75) | 0.06488 (0.8792) | 0.002229 (0.001437) | 2.5 (8.75) | 12 (58) |
+| Heuristic bằng 0 | 126 (72.75) | 18 (28.50) | 0 (8.75) | 0.06488 (0.8792) | 0.002154 (0.001230) | 2.5 (8.75) | 38.5 (74.75) |
 
-| Instance | Biến thể | Độ dài | Quay 90° | Quay 180° | Gọi A* | Node mở rộng |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Phòng 12×16 | Mặc định | 191 | 22 | 0 | 0 | 0 |
-| Phòng 12×16 | Đổi thứ tự chuyển động | 191 | 22 | 0 | 0 | 0 |
-| Phòng 12×16 | Đổi cách chọn điểm | 191 | 22 | 0 | 0 | 0 |
-| Phòng 12×16 | Heuristic bằng 0 | 191 | 22 | 0 | 0 | 0 |
-| Răng lược 9×13 | Mặc định | 67 | 11 | 6 | 6 | 37 |
-| Răng lược 9×13 | Đổi thứ tự chuyển động | 67 | 11 | 6 | 6 | 37 |
-| Răng lược 9×13 | Đổi cách chọn điểm | 67 | 11 | 6 | 21 | 187 |
-| Răng lược 9×13 | Heuristic bằng 0 | 67 | 11 | 6 | 6 | 46 |
-| Xoắn ốc 11×11 | Mặc định | 35 | 5 | 0 | 0 | 0 |
-| Xoắn ốc 11×11 | Đổi thứ tự chuyển động | 35 | 5 | 0 | 0 | 0 |
-| Xoắn ốc 11×11 | Đổi cách chọn điểm | 35 | 5 | 0 | 0 | 0 |
-| Xoắn ốc 11×11 | Heuristic bằng 0 | 35 | 5 | 0 | 0 | 0 |
+## Kết quả kiểm định
 
-Cả 12 lần chạy đều hợp lệ và đạt coverage 1. Bộ instance hiện được khai báo
-ở `configs/e4c_bastar.json`. Repo chưa có cấu hình hay dữ liệu T33 để xác nhận
-đây là chính xác cùng bộ instance T33; dùng chung tệp cấu hình này cho T33
-(hoặc thay nó bằng manifest T33) để đảm bảo so sánh cùng instance và seed.
+| Yếu tố | Metric | $p_{Holm}$ | Rank-biserial | Kết luận |
+| --- | --- | ---: | ---: | --- |
+| Thứ tự trái/phải | Độ dài | 1.000 | 0.429 | Không có ý nghĩa |
+| Thứ tự trái/phải | Quay 90° | 1.000 | −0.167 | Không có ý nghĩa |
+| Thứ tự trái/phải | Overlap | 1.000 | 0.429 | Không có ý nghĩa |
+| Thứ tự trái/phải | Runtime | 0.929 | 0.110 | Không có ý nghĩa |
+| Chọn điểm A* | Độ dài | 1.000 | 0.000 | Không có ý nghĩa |
+| Chọn điểm A* | Runtime | $7.05\times10^{-6}$ | −0.884 | Ablation chậm hơn |
+| Chọn điểm A* | Số lần gọi A* | 0.000394 | −1.000 | Ablation gọi nhiều hơn |
+| Chọn điểm A* | Node mở rộng | 0.000392 | −1.000 | Ablation mở rộng nhiều hơn |
+| Heuristic | Độ dài | 1.000 | 0.000 | Không có ý nghĩa |
+| Heuristic | Runtime | 0.929 | −0.157 | Không có ý nghĩa |
+| Heuristic | Node mở rộng | 0.000392 | −1.000 | Heuristic 0 mở rộng nhiều hơn |
+
+Coverage bằng 1 trên cả 30 instance và mọi biến thể. Đổi thứ tự trái/phải
+không cho khác biệt có ý nghĩa sau hiệu chỉnh Holm. Chọn frontier theo độ dài
+A* không đổi median độ dài, lượt quay hay overlap, nhưng làm tăng mạnh số lần
+tìm kiếm và node mở rộng. Heuristic bằng 0 giữ median các metric đường đi
+nhưng làm tăng node mở rộng. Đây là kết quả trên tập instance/kích thước đã
+nêu, không suy rộng ra ngoài tập khảo sát.
+
+Runtime được đo một lần cho mỗi instance–biến thể; vì vậy kết quả kiểm định
+runtime có thể nhạy với nhiễu hệ thống và cần được diễn giải thận trọng.
+
+## Kết quả có thể tái lập
+
+- `results/e4c_bastar.csv`: 120 dòng thô (30 instance × 4 cấu hình).
+- `results/e4c_bastar_paired.csv`: 180 dòng baseline/ablation ghép cặp cho T33.
+- `results/e4c_bastar_tables/`: bảng median/IQR và Wilcoxon/Holm sinh bằng
+  pipeline T33.
