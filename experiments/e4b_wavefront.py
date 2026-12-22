@@ -15,13 +15,19 @@ the same instance (family, output, seed) and the same tie-break and goal. Pairs
 where either run is invalid or failed are dropped from the metric comparison and
 counted in ``n_invalid`` / ``n_error``. p-values get one Holm correction over the
 whole table. (Switch to ``src.stats`` once that pipeline is merged.)
+
+The third CSV compares variants inside policy B only, where every run covers the
+whole component: tie-break against tie-break (goal fixed) and goal against goal
+(tie-break fixed), on overlap, turns, length and k. Same pairing and one Holm
+correction over that table. A vs B says little because A stops at the first stuck
+cell; these tests are the ones that rank the variants.
 """
 
 import argparse
 import csv
 import math
 import time
-from itertools import product
+from itertools import combinations, product
 from pathlib import Path
 from statistics import median
 
@@ -36,6 +42,11 @@ TIE_BREAKS = ("fixed", "keep_heading", "random")
 GOALS = ("start", "farthest")
 POLICIES = ("A", "B")
 METRICS = ("coverage", "overlap", "turns", "length", "k")
+B_METRICS = ("overlap", "turns", "length", "k")
+VARIANT_COLUMNS = (
+    "family", "output", "factor", "level_a", "level_b", "fixed_other", "metric", "n_pairs", "n_invalid",
+    "n_error", "median_a", "median_b", "median_diff_a_minus_b", "statistic", "p_value", "p_holm",
+)
 RUN_COLUMNS = (
     "family", "output", "seed", "start", "tie_break", "goal", "policy", "valid", "coverage",
     "length", "turns90", "turns180", "turns", "overlap", "k", "nodes", "fuse_blown", "runtime_s", "error",
@@ -98,6 +109,36 @@ def paired_tests(rows: list[dict]) -> list[dict]:
     return out
 
 
+def variant_tests(rows: list[dict]) -> list[dict]:
+    """Paired Wilcoxon between variants of policy B, Holm-adjusted over the whole table."""
+    by_key = {(r["family"], r["output"], r["seed"], r["tie_break"], r["goal"]): r for r in rows if r["policy"] == "B"}
+    comparisons = [("tie_break", a, b, "goal", goal) for a, b in combinations(TIE_BREAKS, 2) for goal in GOALS]
+    comparisons += [("goal", "farthest", "start", "tie_break", tie) for tie in TIE_BREAKS]
+    out = []
+    for family, output in sorted({(r["family"], r["output"]) for r in rows}):
+        seeds = sorted({r["seed"] for r in rows if (r["family"], r["output"]) == (family, output)})
+        for factor, a, b, other, other_value in comparisons:
+            pairs = [(by_key.get(_variant_key(family, output, s, factor, a, other, other_value)),
+                      by_key.get(_variant_key(family, output, s, factor, b, other, other_value))) for s in seeds]
+            out += [{"family": family, "output": output, "factor": factor, "level_a": a, "level_b": b,
+                     "fixed_other": f"{other}={other_value}", "metric": metric, **_variant_stats(pairs, metric)}
+                    for metric in B_METRICS]
+    for row, adjusted in zip(out, holm([row["p_value"] for row in out])):
+        row["p_holm"] = adjusted
+    return out
+
+
+def _variant_key(family, output, seed, factor, level, other, other_value):
+    values = {factor: level, other: other_value}
+    return (family, output, seed, values["tie_break"], values["goal"])
+
+
+def _variant_stats(pairs, metric: str) -> dict:
+    stats_row = _test_metric(pairs, metric)
+    renamed = {"median_A": "median_a", "median_B": "median_b", "median_diff_A_minus_B": "median_diff_a_minus_b"}
+    return {renamed.get(key, key): value for key, value in stats_row.items()}
+
+
 def _test_metric(pairs, metric: str) -> dict:
     errors = sum(1 for a, b in pairs if a is None or b is None or a.get("error") or b.get("error"))
     usable = [(a, b) for a, b in pairs if a and b and not a.get("error") and not b.get("error")]
@@ -153,10 +194,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-seeds", type=int, help="only the first N seeds of the split")
     parser.add_argument("--output", type=Path, default=Path("results/e4b_wavefront.csv"))
     parser.add_argument("--tests-output", type=Path, default=Path("results/e4b_wavefront_tests.csv"))
+    parser.add_argument("--variants-output", type=Path, default=Path("results/e4b_variant_tests.csv"))
     args = parser.parse_args(argv)
     rows = run_all(benchmarks.load(), args.split, args.outputs, args.max_seeds)
     write_csv(args.output, RUN_COLUMNS, rows)
     write_csv(args.tests_output, TEST_COLUMNS, paired_tests(rows))
+    write_csv(args.variants_output, VARIANT_COLUMNS, variant_tests(rows))
+    print(args.variants_output)
     print(args.output)
     print(args.tests_output)
     return 0

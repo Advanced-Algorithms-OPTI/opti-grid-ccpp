@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+from scipy import stats
 
 from src.algos import baseline, bastar, stc, wavefront
 from src.eval import evaluate
@@ -48,7 +49,13 @@ class Instance:
     seed: int
 
 
-INSTANCES = (
+SWEEP_SIDES = (6, 8, 10)
+SWEEP_DENSITIES = (0.1, 0.2)
+SWEEP_SEEDS = (3001, 3002, 3003, 3004, 3005)
+SWEEP = tuple(Instance(f"sweep-{side}x{side}-d{int(density * 100)}-s{seed}", side, side, density, seed)
+              for side in SWEEP_SIDES for density in SWEEP_DENSITIES for seed in SWEEP_SEEDS)
+
+INSTANCES = SWEEP + (
     Instance("empty-4x4", 4, 4, 0.0, 0),
     Instance("empty-6x6", 6, 6, 0.0, 0),
     Instance("empty-8x8", 8, 8, 0.0, 0),
@@ -58,6 +65,10 @@ INSTANCES = (
     Instance("large-32x32-s1", 32, 32, 0.1, 1),
 )
 
+SUMMARY_COLUMNS = ("algo", "n_exact", "n_complete", "median_gap", "q25_gap", "q75_gap")
+COMPARISON_COLUMNS = ("algo_a", "algo_b", "n_pairs", "median_a", "median_b", "statistic", "p_value", "p_holm")
+COMPARISONS = (("wavefront_B", "greedy_nearest"), ("wavefront_B", "bastar"), ("greedy_nearest", "bastar"))
+
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="E5 optimality gap.")
@@ -66,6 +77,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     rows = [row for instance in INSTANCES for row in run_instance(instance, args.timeout)]
     write_rows(args.output, rows)
+    summary_path = args.output.with_name(args.output.stem + "_summary.csv")
+    write_table(summary_path, SUMMARY_COLUMNS, summarize(rows))
+    compare_path = args.output.with_name(args.output.stem + "_compare.csv")
+    write_table(compare_path, COMPARISON_COLUMNS, compare(rows))
     print(args.output)
     return 0
 
@@ -109,10 +124,69 @@ def _measure(planner, grid, start, seed: int, cells: int, exact) -> dict:
     return out
 
 
+def _gaps(rows: list[dict]) -> dict[str, dict[str, float]]:
+    """``{algo: {instance: gap}}`` for exactly solved instances where the planner covered everything."""
+    gaps: dict[str, dict[str, float]] = {}
+    for row in rows:
+        if row.get("gap") is not None:
+            gaps.setdefault(row["algo"], {})[row["instance"]] = float(row["gap"])
+    return gaps
+
+
+def summarize(rows: list[dict]) -> list[dict]:
+    """Median and IQR of the gap per planner over the instances it fully covered."""
+    exact = {row["instance"] for row in rows if row.get("optimal") is True}
+    gaps = _gaps(rows)
+    out = []
+    for algo in PLANNERS:
+        values = list(gaps.get(algo, {}).values())
+        row = {"algo": algo, "n_exact": len(exact), "n_complete": len(values)}
+        if values:
+            q25, mid, q75 = np.percentile(values, [25, 50, 75])
+            row.update(median_gap=float(mid), q25_gap=float(q25), q75_gap=float(q75))
+        out.append(row)
+    return out
+
+
+def compare(rows: list[dict]) -> list[dict]:
+    """Paired Wilcoxon on the gap, only over instances both planners covered; Holm over the table."""
+    gaps = _gaps(rows)
+    out = []
+    for a, b in COMPARISONS:
+        shared = sorted(set(gaps.get(a, {})) & set(gaps.get(b, {})))
+        left = [gaps[a][name] for name in shared]
+        right = [gaps[b][name] for name in shared]
+        row = {"algo_a": a, "algo_b": b, "n_pairs": len(shared)}
+        if shared:
+            row.update(median_a=float(np.median(left)), median_b=float(np.median(right)))
+        if any(x != y for x, y in zip(left, right)):
+            outcome = stats.wilcoxon(left, right, zero_method="wilcox")
+            row.update(statistic=float(outcome.statistic), p_value=float(outcome.pvalue))
+        out.append(row)
+    for row, adjusted in zip(out, holm([row.get("p_value") for row in out])):
+        row["p_holm"] = adjusted
+    return out
+
+
+def holm(p_values: list) -> list:
+    """Holm step-down adjustment. ``None`` entries stay ``None`` and are not counted."""
+    indexed = sorted((p, i) for i, p in enumerate(p_values) if p is not None)
+    adjusted = [None] * len(p_values)
+    running = 0.0
+    for rank, (p, index) in enumerate(indexed):
+        running = max(running, min(1.0, (len(indexed) - rank) * p))
+        adjusted[index] = running
+    return adjusted
+
+
 def write_rows(path: Path, rows: list[dict]) -> None:
+    write_table(path, COLUMNS, rows)
+
+
+def write_table(path: Path, columns: tuple[str, ...], rows: list[dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=COLUMNS, restval="")
+        writer = csv.DictWriter(handle, fieldnames=columns, restval="")
         writer.writeheader()
         for row in rows:
             writer.writerow({key: _cell(value) for key, value in row.items()})

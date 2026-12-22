@@ -37,3 +37,29 @@ def test_csv_blank_means_not_measured_and_zero_is_kept(tmp_path):
     assert parsed["stc"]["gap"] == "0"
     assert parsed["boustrophedon"]["gap"] == ""
     assert list(parsed["stc"]) == list(e5_gap.COLUMNS)
+
+
+def test_sweep_has_thirty_distinct_small_instances_within_the_exact_limit():
+    names = [i.name for i in e5_gap.SWEEP]
+    assert len(names) == len(set(names)) == 30
+    assert all(i.height * i.width <= 100 for i in e5_gap.SWEEP)
+
+
+def test_summary_and_comparison_use_only_fully_covered_exact_instances():
+    rows = [
+        {"instance": "a", "algo": "wavefront_B", "optimal": True, "gap": 0.1},
+        {"instance": "b", "algo": "wavefront_B", "optimal": True, "gap": 0.3},
+        {"instance": "a", "algo": "greedy_nearest", "optimal": True, "gap": 0.2},
+        {"instance": "b", "algo": "greedy_nearest", "optimal": True},  # not fully covered: no gap
+        {"instance": "a", "algo": "stc", "optimal": True},
+    ]
+    summary = {row["algo"]: row for row in e5_gap.summarize(rows)}
+    assert summary["wavefront_B"]["n_complete"] == 2 and summary["wavefront_B"]["median_gap"] == pytest.approx(0.2)
+    assert summary["greedy_nearest"]["n_complete"] == 1
+    assert "median_gap" not in summary["stc"]
+    compare = next(r for r in e5_gap.compare(rows) if (r["algo_a"], r["algo_b"]) == ("wavefront_B", "greedy_nearest"))
+    assert compare["n_pairs"] == 1  # only instance a is shared
+
+
+def test_holm_scales_the_smallest_p_value_by_the_number_of_tests():
+    assert e5_gap.holm([0.01, None, 0.04, 0.03]) == pytest.approx([0.03, None, 0.06, 0.06])

@@ -93,3 +93,31 @@ def test_csv_files_have_the_declared_columns(tmp_path, rows):
         assert next(csv.reader(handle)) == list(e4b.RUN_COLUMNS)
     with (tmp_path / "tests.csv").open() as handle:
         assert next(csv.reader(handle)) == list(e4b.TEST_COLUMNS)
+
+
+def test_variant_tests_only_compare_policy_b_and_cover_every_variant_pair(rows):
+    tests = e4b.variant_tests(rows)
+    metrics = len(e4b.B_METRICS)
+    # 3 tie-break pairs x 2 goals, plus the goal comparison under each of 3 tie-breaks
+    assert len(tests) == (3 * 2 + 3) * metrics
+    assert all(row["n_pairs"] == 6 for row in tests)
+    assert {row["factor"] for row in tests} == {"tie_break", "goal"}
+
+
+def test_variant_test_is_the_wilcoxon_of_two_b_variants(rows):
+    from scipy import stats
+    by_key = {(r["seed"], r["tie_break"], r["goal"]): r for r in rows if r["policy"] == "B"}
+    seeds = sorted({r["seed"] for r in rows})
+    left = [float(by_key[(s, "fixed", "farthest")]["overlap"]) for s in seeds]
+    right = [float(by_key[(s, "random", "farthest")]["overlap"]) for s in seeds]
+    expected = stats.wilcoxon(left, right, zero_method="wilcox").pvalue
+    row = next(r for r in e4b.variant_tests(rows) if (r["level_a"], r["level_b"], r["metric"], r["fixed_other"])
+               == ("fixed", "random", "overlap", "goal=farthest"))
+    assert row["p_value"] == pytest.approx(expected)
+    assert row["p_holm"] >= row["p_value"]
+
+
+def test_variant_csv_has_the_declared_columns(tmp_path, rows):
+    e4b.write_csv(tmp_path / "v.csv", e4b.VARIANT_COLUMNS, e4b.variant_tests(rows))
+    with (tmp_path / "v.csv").open() as handle:
+        assert next(csv.reader(handle)) == list(e4b.VARIANT_COLUMNS)
