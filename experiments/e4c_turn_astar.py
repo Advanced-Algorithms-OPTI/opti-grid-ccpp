@@ -36,48 +36,71 @@ def main() -> None:
 
     config = json.loads(args.config.read_text(encoding="utf-8"))
     rows: list[dict] = []
+    fieldnames = (
+        "instance_id", "seed", "turn_penalty_lambda", "valid", "coverage",
+        "length", "turns90", "turns180", "overlap", "runtime_seconds",
+        "astar_calls", "astar_expanded", "heuristic_admissible", "optimality_claim", "error",
+    )
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with args.output.open("w", newline="", encoding="utf-8") as csv_file:
+        csv.DictWriter(csv_file, fieldnames=fieldnames).writeheader()
+
     for instance in config["instances"]:
         grid = build_grid(instance)
         start = tuple(instance["start"])
         for penalty in TURN_PENALTIES:
-            started = perf_counter()
-            path, stats = plan_with_stats(
-                grid,
-                start,
-                seed=config["seed"],
-                backtracking_selection="euclidean",
-                astar_heuristic="manhattan",
-                turn_penalty=penalty,
-            )
-            runtime = perf_counter() - started
-            metrics = evaluate(grid, start, path)
-            if not metrics["valid"] or metrics["coverage"] != 1:
-                raise RuntimeError(
-                    f"BA* không phủ hợp lệ instance {instance['id']}, λ={penalty}: {metrics}"
+            row = {
+                "instance_id": instance["id"],
+                "seed": config["seed"],
+                "turn_penalty_lambda": penalty,
+                "valid": "",
+                "coverage": "",
+                "length": "",
+                "turns90": "",
+                "turns180": "",
+                "overlap": "",
+                "runtime_seconds": "",
+                "astar_calls": "",
+                "astar_expanded": "",
+                "heuristic_admissible": True,
+                "optimality_claim": "",
+                "error": "",
+            }
+            try:
+                plan_grid = grid.copy()
+                started = perf_counter()
+                path, stats = plan_with_stats(
+                    plan_grid,
+                    start,
+                    seed=config["seed"],
+                    backtracking_selection="euclidean",
+                    astar_heuristic="manhattan",
+                    turn_penalty=penalty,
                 )
-            rows.append(
-                {
-                    "instance_id": instance["id"],
-                    "seed": config["seed"],
-                    "turn_penalty_lambda": penalty,
-                    "valid": metrics["valid"],
-                    "coverage": metrics["coverage"],
-                    "length": metrics["length"],
-                    "turns90": metrics["turns90"],
-                    "turns180": metrics["turns180"],
-                    "overlap": metrics["overlap"],
-                    "runtime_seconds": runtime,
-                    "astar_calls": stats.astar_calls,
-                    "astar_expanded": stats.astar_expanded,
-                    "heuristic_admissible": True,
-                    "optimality_claim": "weighted_objective_optimal",
-                }
-            )
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    with args.output.open("w", newline="", encoding="utf-8") as csv_file:
-        writer = csv.DictWriter(csv_file, fieldnames=rows[0].keys())
-        writer.writeheader()
-        writer.writerows(rows)
+                row["runtime_seconds"] = perf_counter() - started
+                metrics = evaluate(grid, start, path)
+                row.update(
+                    {
+                        "valid": metrics["valid"],
+                        "coverage": metrics["coverage"],
+                        "length": metrics["length"],
+                        "turns90": metrics["turns90"],
+                        "turns180": metrics["turns180"],
+                        "overlap": metrics["overlap"],
+                        "astar_calls": stats.astar_calls,
+                        "astar_expanded": stats.astar_expanded,
+                        "optimality_claim": "weighted_objective_optimal",
+                    }
+                )
+                if not metrics["valid"]:
+                    row["error"] = "invalid_path"
+                elif metrics["coverage"] != 1:
+                    row["error"] = "coverage_incomplete"
+            except Exception as error:
+                row["error"] = f"{type(error).__name__}: {error}"
+            rows.append(row)
+            with args.output.open("a", newline="", encoding="utf-8") as csv_file:
+                csv.DictWriter(csv_file, fieldnames=fieldnames).writerow(row)
     print(f"Đã ghi {len(rows)} dòng kết quả vào {args.output}")
 
 

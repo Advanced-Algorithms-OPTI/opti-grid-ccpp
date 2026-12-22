@@ -9,6 +9,10 @@ python experiments/e4c_turn_astar.py
 Thí nghiệm dùng cùng 30 instance nhỏ của E4c, cố định thứ tự chuyển động và
 tiêu chí Euclid, chỉ thay $\lambda\in\{0,0.25,0.5,1,2\}$. CSV ghi metric từ
 evaluator, runtime, số lần gọi A*, số node mở rộng và trạng thái admissible.
+Mỗi lượt được ghi ngay sau khi chạy; nếu planner lỗi hoặc coverage chưa đủ,
+cột `error` lưu nguyên nhân, metric chưa đo để trống và batch tiếp tục với
+các mức $\lambda$ còn lại. Mỗi planner nhận bản sao lưới riêng; evaluator luôn
+chấm trên lưới đầu vào ban đầu.
 
 Với path $P=(v_0,\ldots,v_L)$, hướng bước $d_i=v_i-v_{i-1}$ và
 $\tau_i=\mathbb{I}[d_i\ne d_{i-1}]$ cho $i>1$ (còn $\tau_1=0$), hàm mục tiêu là

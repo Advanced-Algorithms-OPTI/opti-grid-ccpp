@@ -93,6 +93,11 @@ def plan_with_stats(
             )
             astar_calls += calls
             astar_expanded += expanded
+            # Frontier selection remains based on path length; when turn
+            # penalties are enabled, re-plan to that selected target under
+            # the weighted objective instead of reusing the unweighted path.
+            if turn_penalty is not None:
+                candidate_path = None
         if target is None:
             break
 
@@ -116,6 +121,7 @@ def plan_with_stats(
                         if len(path) > 1
                         else None
                     ),
+                    heuristic=astar_heuristic,
                 )
             astar_expanded += expanded
         else:

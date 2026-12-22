@@ -19,6 +19,7 @@ def astar_with_turn_penalty(
     goal: Cell,
     turn_penalty: float,
     previous_direction: Cell | None = None,
+    heuristic: str = "manhattan",
 ) -> SearchResult:
     """Tìm đường tối thiểu theo chi phí bước + phạt đổi hướng.
 
@@ -29,6 +30,8 @@ def astar_with_turn_penalty(
     """
     if not math.isfinite(turn_penalty) or turn_penalty < 0:
         raise ValueError("turn_penalty phải là số hữu hạn không âm")
+    if heuristic not in {"manhattan", "zero"}:
+        raise ValueError("heuristic phải là 'manhattan' hoặc 'zero'")
     array = np.asarray(grid, dtype=bool)
     if array.ndim != 2:
         raise ValueError("grid phải là mảng 2 chiều")
@@ -51,7 +54,7 @@ def astar_with_turn_penalty(
     previous: dict[State, State] = {}
     order = count()
     heap: list[tuple[float, float, int, State]] = [
-        (_manhattan(origin, target), 0.0, next(order), initial)
+        (_heuristic(origin, target, heuristic), 0.0, next(order), initial)
     ]
     expanded = 0
 
@@ -75,7 +78,7 @@ def astar_with_turn_penalty(
                 continue
             distances[next_state] = next_cost
             previous[next_state] = state
-            estimate = next_cost + _manhattan(neighbor, target)
+            estimate = next_cost + _heuristic(neighbor, target, heuristic)
             heappush(heap, (estimate, next_cost, next(order), next_state))
 
     return None, expanded
@@ -91,6 +94,10 @@ def _reconstruct(previous: dict, goal: tuple[int, int, int]) -> Path:
 
 def _manhattan(left: Cell, right: Cell) -> int:
     return abs(left[0] - right[0]) + abs(left[1] - right[1])
+
+
+def _heuristic(left: Cell, right: Cell, name: str) -> int:
+    return _manhattan(left, right) if name == "manhattan" else 0
 
 
 def _free(grid: np.ndarray, cell: Cell) -> bool:

@@ -74,54 +74,75 @@ def main() -> None:
     args = parser.parse_args()
     config = json.loads(args.config.read_text(encoding="utf-8"))
     rows: list[dict] = []
+    fieldnames = (
+        "instance_id", "seed", "variant", "changed_factor", "changed_setting",
+        "movement_order", "backtracking_selection", "astar_heuristic", "free_cells",
+        "valid", "coverage", "length", "turns90", "turns180", "overlap",
+        "runtime_seconds", "astar_calls", "astar_expanded", "error",
+    )
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with args.output.open("w", newline="", encoding="utf-8") as csv_file:
+        csv.DictWriter(csv_file, fieldnames=fieldnames).writeheader()
 
     for instance in config["instances"]:
         grid = build_grid(instance)
         start = tuple(instance["start"])
         for variant, setting, movement_order, selection, heuristic in VARIANTS:
-            started = perf_counter()
-            path, stats = plan_with_stats(
-                grid,
-                start,
-                seed=config["seed"],
-                movement_order=movement_order,
-                backtracking_selection=selection,
-                astar_heuristic=heuristic,
-            )
-            elapsed_seconds = perf_counter() - started
-            metrics = evaluate(grid, start, path)
-            if not metrics["valid"] or metrics["coverage"] != 1:
-                raise RuntimeError(
-                    f"BA* không phủ hợp lệ instance {instance['id']} với biến thể {variant}: {metrics}"
+            row = {
+                "instance_id": instance["id"],
+                "seed": config["seed"],
+                "variant": variant,
+                "changed_factor": variant,
+                "changed_setting": setting,
+                "movement_order": movement_order,
+                "backtracking_selection": selection,
+                "astar_heuristic": heuristic,
+                "free_cells": int(grid.sum()),
+                "valid": "",
+                "coverage": "",
+                "length": "",
+                "turns90": "",
+                "turns180": "",
+                "overlap": "",
+                "runtime_seconds": "",
+                "astar_calls": "",
+                "astar_expanded": "",
+                "error": "",
+            }
+            try:
+                plan_grid = grid.copy()
+                started = perf_counter()
+                path, stats = plan_with_stats(
+                    plan_grid,
+                    start,
+                    seed=config["seed"],
+                    movement_order=movement_order,
+                    backtracking_selection=selection,
+                    astar_heuristic=heuristic,
                 )
-            rows.append(
-                {
-                    "instance_id": instance["id"],
-                    "seed": config["seed"],
-                    "variant": variant,
-                    "changed_factor": variant,
-                    "changed_setting": setting,
-                    "movement_order": movement_order,
-                    "backtracking_selection": selection,
-                    "astar_heuristic": heuristic,
-                    "free_cells": int(grid.sum()),
-                    "valid": metrics["valid"],
-                    "coverage": metrics["coverage"],
-                    "length": metrics["length"],
-                    "turns90": metrics["turns90"],
-                    "turns180": metrics["turns180"],
-                    "overlap": metrics["overlap"],
-                    "runtime_seconds": elapsed_seconds,
-                    "astar_calls": stats.astar_calls,
-                    "astar_expanded": stats.astar_expanded,
-                }
-            )
-
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    with args.output.open("w", newline="", encoding="utf-8") as csv_file:
-        writer = csv.DictWriter(csv_file, fieldnames=rows[0].keys())
-        writer.writeheader()
-        writer.writerows(rows)
+                row["runtime_seconds"] = perf_counter() - started
+                metrics = evaluate(grid, start, path)
+                row.update(
+                    {
+                        "valid": metrics["valid"],
+                        "coverage": metrics["coverage"],
+                        "length": metrics["length"],
+                        "turns90": metrics["turns90"],
+                        "turns180": metrics["turns180"],
+                        "overlap": metrics["overlap"],
+                        "astar_calls": stats.astar_calls,
+                        "astar_expanded": stats.astar_expanded,
+                    }
+                )
+                if not metrics["valid"]:
+                    row["error"] = "invalid_path"
+                elif metrics["coverage"] != 1:
+                    row["error"] = "coverage_incomplete"
+            except Exception as error:
+                row["error"] = f"{type(error).__name__}: {error}"
+            rows.append(row)
+            with args.output.open("a", newline="", encoding="utf-8") as csv_file:
+                csv.DictWriter(csv_file, fieldnames=fieldnames).writerow(row)
 
     # Schema ghép cặp của T33: mỗi yếu tố có baseline và một ablation trên
     # cùng instance/seed; baseline được lặp riêng cho từng yếu tố.
@@ -144,6 +165,7 @@ def main() -> None:
                         "algo": label,
                         **{metric: source[metric] for metric in PAIRED_METRICS},
                         "valid": source["valid"],
+                        "error": source["error"],
                     }
                 )
 

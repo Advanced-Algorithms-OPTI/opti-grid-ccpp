@@ -1,6 +1,8 @@
 import numpy as np
 
 from src.algos.astar import astar
+from src.algos.bastar import plan_with_stats
+from src.eval import evaluate
 from src.ext.turn_astar import astar_with_turn_penalty
 
 
@@ -56,3 +58,55 @@ def test_previous_direction_is_included_in_turn_cost_search():
         grid, (1, 1), (1, 2), 2.0, previous_direction=(-1, 0)
     )
     assert path == [(1, 1), (1, 2)]
+
+
+def test_astar_heuristic_zero_is_used_when_turn_penalty_is_enabled():
+    grid = np.ones((4, 4), dtype=bool)
+    _, zero_stats = plan_with_stats(
+        grid, (2, 1), seed=0, turn_penalty=2, astar_heuristic="zero"
+    )
+    _, manhattan_stats = plan_with_stats(
+        grid, (2, 1), seed=0, turn_penalty=2, astar_heuristic="manhattan"
+    )
+    assert zero_stats.astar_expanded == 4
+    assert manhattan_stats.astar_expanded == 3
+
+
+def test_turn_penalty_replans_to_frontier_selected_by_path_length():
+    grid = np.array([[1, 0, 1], [1, 1, 1], [1, 1, 1]], dtype=bool)
+    path, stats = plan_with_stats(
+        grid,
+        (2, 2),
+        seed=0,
+        backtracking_selection="astar_path_length",
+        turn_penalty=2,
+    )
+    assert path[5:8] == [(2, 1), (2, 2), (1, 2)]
+    assert stats.astar_calls == 5
+    assert evaluate(grid, (2, 2), path)["coverage"] == 1
+
+
+def test_turn_penalty_replans_selected_frontier_using_weighted_cost():
+    grid = np.array([[1, 0, 1], [1, 1, 1], [1, 1, 1]], dtype=bool)
+    path, stats = plan_with_stats(
+        grid,
+        (2, 2),
+        seed=0,
+        backtracking_selection="astar_path_length",
+        turn_penalty=2.0,
+    )
+    assert path[5:8] == [(2, 1), (2, 2), (1, 2)]
+    assert stats.astar_calls == 5
+    assert evaluate(grid, (2, 2), path)["coverage"] == 1
+
+
+def test_turn_penalty_forwards_the_selected_astar_heuristic():
+    grid = np.ones((4, 4), dtype=bool)
+    _, zero_stats = plan_with_stats(
+        grid, (2, 1), seed=0, turn_penalty=2.0, astar_heuristic="zero"
+    )
+    _, manhattan_stats = plan_with_stats(
+        grid, (2, 1), seed=0, turn_penalty=2.0, astar_heuristic="manhattan"
+    )
+    assert zero_stats.astar_expanded == 4
+    assert manhattan_stats.astar_expanded == 3
