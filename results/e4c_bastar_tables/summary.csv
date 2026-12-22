@@ -4,7 +4,7 @@ movement_order,default,length,30,126,93.5,166.25,72.75,30,30,0,0,0
 movement_order,default,turns90,30,18,5,33.5,28.5,30,30,0,0,0
 movement_order,default,turns180,30,0,0,8.75,8.75,30,30,0,0,0
 movement_order,default,overlap,30,0.06488095238,0,0.8792307692,0.8792307692,30,30,0,0,0
-movement_order,default,runtime_seconds,30,0.001574700001,0.001178649999,0.00191435,0.0007357000009,30,30,0,0,0
+movement_order,default,runtime_seconds,30,0.0008777499988,0.0006692749994,0.001420500001,0.0007512250013,30,30,0,0,0
 movement_order,default,astar_calls,30,2.5,0,8.75,8.75,30,30,0,0,0
 movement_order,default,astar_expanded,30,12,0,58,58,30,30,0,0,0
 movement_order,ablation,coverage,30,1,1,1,0,30,30,0,0,0
@@ -12,7 +12,7 @@ movement_order,ablation,length,30,123,93.5,166,72.5,30,30,0,0,0
 movement_order,ablation,turns90,30,18,5,27.75,22.75,30,30,0,0,0
 movement_order,ablation,turns180,30,0,0,8.75,8.75,30,30,0,0,0
 movement_order,ablation,overlap,30,0.04880952381,0,0.8792307692,0.8792307692,30,30,0,0,0
-movement_order,ablation,runtime_seconds,30,0.0014047,0.001022675001,0.002239274999,0.001216599998,30,30,0,0,0
+movement_order,ablation,runtime_seconds,30,0.0009720999997,0.000718925,0.001333849999,0.0006149249994,30,30,0,0,0
 movement_order,ablation,astar_calls,30,2,0,8.75,8.75,30,30,0,0,0
 movement_order,ablation,astar_expanded,30,11,0,58,58,30,30,0,0,0
 backtracking_selection,default,coverage,30,1,1,1,0,30,30,0,0,0
@@ -20,7 +20,7 @@ backtracking_selection,default,length,30,126,93.5,166.25,72.75,30,30,0,0,0
 backtracking_selection,default,turns90,30,18,5,33.5,28.5,30,30,0,0,0
 backtracking_selection,default,turns180,30,0,0,8.75,8.75,30,30,0,0,0
 backtracking_selection,default,overlap,30,0.06488095238,0,0.8792307692,0.8792307692,30,30,0,0,0
-backtracking_selection,default,runtime_seconds,30,0.001574700001,0.001178649999,0.00191435,0.0007357000009,30,30,0,0,0
+backtracking_selection,default,runtime_seconds,30,0.0008777499988,0.0006692749994,0.001420500001,0.0007512250013,30,30,0,0,0
 backtracking_selection,default,astar_calls,30,2.5,0,8.75,8.75,30,30,0,0,0
 backtracking_selection,default,astar_expanded,30,12,0,58,58,30,30,0,0,0
 backtracking_selection,ablation,coverage,30,1,1,1,0,30,30,0,0,0
@@ -28,7 +28,7 @@ backtracking_selection,ablation,length,30,126,93.5,166.25,72.75,30,30,0,0,0
 backtracking_selection,ablation,turns90,30,18,5,33.5,28.5,30,30,0,0,0
 backtracking_selection,ablation,turns180,30,0,0,8.75,8.75,30,30,0,0,0
 backtracking_selection,ablation,overlap,30,0.06488095238,0,0.8792307692,0.8792307692,30,30,0,0,0
-backtracking_selection,ablation,runtime_seconds,30,0.002853200001,0.00105055,0.005079550001,0.004029000001,30,30,0,0,0
+backtracking_selection,ablation,runtime_seconds,30,0.00170145,0.0008925250008,0.003597775,0.002705249999,30,30,0,0,0
 backtracking_selection,ablation,astar_calls,30,25.5,0,54.5,54.5,30,30,0,0,0
 backtracking_selection,ablation,astar_expanded,30,289.5,0,1026.25,1026.25,30,30,0,0,0
 astar_heuristic,default,coverage,30,1,1,1,0,30,30,0,0,0
@@ -36,7 +36,7 @@ astar_heuristic,default,length,30,126,93.5,166.25,72.75,30,30,0,0,0
 astar_heuristic,default,turns90,30,18,5,33.5,28.5,30,30,0,0,0
 astar_heuristic,default,turns180,30,0,0,8.75,8.75,30,30,0,0,0
 astar_heuristic,default,overlap,30,0.06488095238,0,0.8792307692,0.8792307692,30,30,0,0,0
-astar_heuristic,default,runtime_seconds,30,0.001574700001,0.001178649999,0.00191435,0.0007357000009,30,30,0,0,0
+astar_heuristic,default,runtime_seconds,30,0.0008777499988,0.0006692749994,0.001420500001,0.0007512250013,30,30,0,0,0
 astar_heuristic,default,astar_calls,30,2.5,0,8.75,8.75,30,30,0,0,0
 astar_heuristic,default,astar_expanded,30,12,0,58,58,30,30,0,0,0
 astar_heuristic,ablation,coverage,30,1,1,1,0,30,30,0,0,0
@@ -44,6 +44,6 @@ astar_heuristic,ablation,length,30,126,93.5,166.25,72.75,30,30,0,0,0
 astar_heuristic,ablation,turns90,30,18,5,33.5,28.5,30,30,0,0,0
 astar_heuristic,ablation,turns180,30,0,0,8.75,8.75,30,30,0,0,0
 astar_heuristic,ablation,overlap,30,0.06488095238,0,0.8792307692,0.8792307692,30,30,0,0,0
-astar_heuristic,ablation,runtime_seconds,30,0.00161745,0.001096575,0.001941,0.0008444250002,30,30,0,0,0
+astar_heuristic,ablation,runtime_seconds,30,0.0009984499993,0.0006337499999,0.001430775,0.0007970249999,30,30,0,0,0
 astar_heuristic,ablation,astar_calls,30,2.5,0,8.75,8.75,30,30,0,0,0
 astar_heuristic,ablation,astar_expanded,30,38.5,0,74.75,74.75,30,30,0,0,0
