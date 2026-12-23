@@ -11,10 +11,13 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.animation import FFMpegWriter, FuncAnimation, PillowWriter
 from matplotlib.colors import ListedColormap
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 
 Cell = tuple[int, int]
 
 _GRID_COLORS = ListedColormap(("#252525", "#f4f1e8"))
+_MISSED_COLORS = ListedColormap(("#f57c00",))
 _PATH_COLOR = "#1769aa"
 _START_COLOR = "#d32f2f"
 
@@ -26,6 +29,55 @@ def draw_path(grid: np.ndarray, path: Sequence[Cell], out_path: str | Path) -> N
     try:
         _draw_path_overlay(axes, cells)
         axes.set_title("Path")
+        figure.savefig(out_path, bbox_inches="tight", dpi=150)
+    finally:
+        plt.close(figure)
+
+
+def draw_missed(
+    grid: np.ndarray,
+    path: Sequence[Cell],
+    missed: Iterable[Cell],
+    out_path: str | Path,
+    title: str = "Missed cells",
+    show_coarse_grid: bool = False,
+) -> None:
+    """Save a map highlighting reachable free cells missed by the path."""
+    array, cells = _validate_inputs(grid, path)
+    missed_cells = tuple((int(cell[0]), int(cell[1])) for cell in missed)
+    height, width = array.shape
+    if any(not (0 <= row < height and 0 <= col < width) for row, col in missed_cells):
+        raise ValueError("missed contains a cell outside the grid")
+
+    figure, axes = _new_figure(array)
+    try:
+        if missed_cells:
+            missed_mask = np.zeros(array.shape, dtype=bool)
+            for row, col in missed_cells:
+                missed_mask[row, col] = True
+            overlay = np.ma.masked_where(~missed_mask, np.ones(array.shape, dtype=int))
+            axes.imshow(
+                overlay,
+                cmap=_MISSED_COLORS,
+                origin="upper",
+                interpolation="none",
+                alpha=0.75,
+                vmin=0,
+                vmax=1,
+            )
+            _draw_grid_lines(axes, array)
+        if show_coarse_grid:
+            _draw_coarse_grid_lines(axes, array)
+        _draw_path_overlay(axes, cells)
+        axes.set_title(title)
+        handles = [
+            Patch(facecolor="#252525", edgecolor="#616161", label="Obstacle"),
+            Patch(facecolor="#f4f1e8", edgecolor="#616161", label="Free"),
+            Patch(facecolor="#f57c00", edgecolor="#616161", alpha=0.75, label=f"Missed ({len(missed_cells)})"),
+            Line2D([0], [0], color=_PATH_COLOR, linewidth=2.5, label="STC path"),
+            Line2D([0], [0], marker="*", color="none", markerfacecolor=_START_COLOR, markersize=10, label="Start"),
+        ]
+        axes.legend(handles=handles, loc="upper left", bbox_to_anchor=(1.02, 1.0), frameon=True)
         figure.savefig(out_path, bbox_inches="tight", dpi=150)
     finally:
         plt.close(figure)
@@ -128,6 +180,14 @@ def _draw_grid_lines(axes, grid: np.ndarray) -> None:
     axes.tick_params(which="minor", bottom=False, left=False, labelbottom=False, labelleft=False)
     axes.set_xlabel("Column")
     axes.set_ylabel("Row")
+
+
+def _draw_coarse_grid_lines(axes, grid: np.ndarray) -> None:
+    height, width = grid.shape
+    for x in np.arange(-0.5, width + 0.5, 2):
+        axes.axvline(x, color="#6d6d6d", linewidth=0.85, linestyle="--", alpha=0.6)
+    for y in np.arange(-0.5, height + 0.5, 2):
+        axes.axhline(y, color="#6d6d6d", linewidth=0.85, linestyle="--", alpha=0.6)
 
 
 def _draw_path_overlay(axes, path: tuple[Cell, ...]) -> None:
