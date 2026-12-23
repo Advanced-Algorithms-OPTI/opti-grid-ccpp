@@ -50,6 +50,8 @@ Bảng trình bày median (IQR) trên 30 instance phòng, răng lược và xo�
 Coverage bằng 1 ở tất cả 150 lượt chạy. Trên tập này, median độ dài, lượt
 quay và overlap không đổi theo $\lambda$; median node mở rộng tăng nhẹ ở
 $\lambda=2$. Runtime được đo một lần trên mỗi instance--$\lambda$, do đó
-những biến động nhỏ không đủ cơ sở để kết luận xu hướng hiệu năng. Kiểm tra
-$\lambda=0$ trên 24 cặp start--goal từ các ca T21 cho cùng độ dài đường với
-A* Manhattan hiện tại.\par
+những biến động nhỏ không đủ cơ sở để kết luận xu hướng hiệu năng. Với
+$\lambda=0$, độ dài đường tìm được trùng với A* Manhattan trên 24 cặp
+start--goal, gồm lưới trống, lưới có vật cản, lưới ngẫu nhiên, đích không thể
+tới và đích nằm trên ô bị chặn. Kết quả này xác nhận trường hợp không phạt
+quay khôi phục đúng độ dài ngắn nhất theo số bước trên các cặp đã kiểm tra.\par
