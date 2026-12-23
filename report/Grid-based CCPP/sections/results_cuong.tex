@@ -41,17 +41,18 @@ Cả 30 instance đạt coverage bằng 1 ở mọi biến thể. Wilcoxon signe
 áp dụng theo cặp trên cùng instance; Holm hiệu chỉnh theo metric qua ba yếu
 tố, với $\alpha=0.05$. Không phát hiện khác biệt có ý nghĩa sau Holm về độ
 dài, lượt quay, overlap hoặc runtime khi đổi thứ tự trái/phải
-($p_{Holm}=0.0525$ cho runtime). Khi chọn frontier theo
+($p_{Holm}=0.0525$, rank-biserial $=0.462$ cho runtime). Khi chọn frontier theo
 độ dài A*, median độ dài, lượt quay và overlap không đổi; median runtime tăng
 từ 0.002791 s lên 0.004222 s. Khác biệt này có ý nghĩa sau Holm
 ($p_{Holm}=1.54\times10^{-5}$; rank-biserial $=-0.862$). Median số lần gọi
 A* tăng từ 2.5 lên 25.5 và node mở rộng từ 12
-lên 289.5; cả hai khác biệt có ý nghĩa sau Holm ($p_{Holm}<0.001$). Điều này
-phù hợp với việc cần tìm đường tới từng ứng viên frontier trước khi chọn đích.
+lên 289.5; cả hai khác biệt có ý nghĩa sau Holm ($p_{Holm}<0.001$). Kết quả
+này phù hợp với việc đánh giá đường tới từng ứng viên frontier trước khi chọn
+đích.
 
 Thay Manhattan bằng heuristic 0 không làm đổi median độ dài, lượt quay,
 overlap hoặc số lần gọi A*, nhưng median node mở rộng tăng từ 12 lên 38.5
-($p_{Holm}=3.92\times10^{-4}$). Trên tập này, Manhattan giảm lượng tìm kiếm
+($p_{Holm}=3.92\times10^{-4}$, rank-biserial $=-1.000$). Trên tập này, Manhattan giảm lượng tìm kiếm
 mà không làm đổi median đường phủ. Các kết luận chỉ áp dụng cho 30 instance
 đã khảo sát.
 

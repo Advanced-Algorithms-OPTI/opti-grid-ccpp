@@ -4,9 +4,17 @@
 \textit{[Hiếu chủ trì, Long cung cấp benchmark.]}
 \section{Metric và evaluator}
 % valid, coverage, length, turns90, turns180, overlap; cùng mẫu số coverage.
-\textit{[Hiếu hoàn thiện, đối chiếu SPEC.md.]}
+\textit{[Hiếu hoàn thiện theo định nghĩa metric thống nhất của nghiên cứu.]}
 \section{Quy trình chạy và thống kê}
 % Runtime chỉ đo planner; lặp 5 lần; median/IQR; Wilcoxon ghép cặp + Holm.
+Mỗi instance--biến thể được chạy độc lập trên cùng bản đồ tham chiếu và vị trí
+xuất phát. Planner nhận một bản sao của bản đồ để bảo toàn đầu vào dùng cho
+đánh giá; coverage, độ dài, lượt quay và overlap được tính từ đường đi bằng
+cùng một bộ định nghĩa metric. Thời gian được đo trong một lượt lập kế hoạch
+riêng, không bao gồm sinh bản đồ. Nếu một lượt phát sinh ngoại lệ, đường đi
+không hợp lệ hoặc coverage chưa đủ, trạng thái lỗi được lưu cho lượt đó, batch
+tiếp tục các lượt còn lại và giá trị lỗi bị loại khỏi phép so sánh ghép cặp
+liên quan.
 \textit{[Hiếu chủ trì, Ánh cung cấp pipeline thống kê.]}
 \section{Môi trường và khả năng tái lập}
 % CPU/RAM/OS/Python/thư viện, commit, lệnh chạy, cấu hình seed.
