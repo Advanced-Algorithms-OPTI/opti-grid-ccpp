@@ -1,0 +1,20 @@
+% Biên dịch riêng chương 2 từ thư mục này bằng tectonic T25-T26.tex
+% hoặc chạy xelatex T25-T26.tex, bibtex T25-T26, rồi xelatex T25-T26.tex hai lần.
+\documentclass[final]{hcmut-report}
+\usepackage{tabularx,tikz}
+\setlength{\parskip}{6pt}
+\setlength{\parindent}{1.25cm}
+\hypersetup{pdftitle={CCPP trên lưới — Mô hình bài toán và độ phức tạp},
+  pdfauthor={Dương Minh Hiếu},linkcolor=black,citecolor=teal}
+
+\begin{document}
+\renewcommand{\chaptername}{Chương}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\setcounter{chapter}{1}
+\input{sections/hieu.tex}
+
+\renewcommand{\bibsection}{\chapter*{Tài liệu tham khảo}}
+\bibliographystyle{unsrtnat}
+\bibliography{ccpp}
+\end{document}

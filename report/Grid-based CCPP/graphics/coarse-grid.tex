@@ -1,0 +1,14 @@
+% Lưới gốc 3 x 5. Hàng tăng xuống dưới, cột tăng sang phải.
+\begin{tikzpicture}[x=.86cm,y=-.86cm]
+  \fill[teal!14] (0,0) rectangle (2,2);
+  \fill[black!75] (3,0) rectangle (4,1) (4,1) rectangle (5,2);
+  \foreach \c in {0,...,5} \draw[black!55] (\c,0) -- (\c,3);
+  \foreach \r in {0,...,3} \draw[black!55] (0,\r) -- (5,\r);
+  \draw[thick,dashed] (2,0) rectangle (4,2);
+  \draw[teal!75!black,thick] (0,0) rectangle (2,2);
+  \foreach \c in {0,...,4} \node[above] at (\c+.5,0) {\small\c};
+  \foreach \r in {0,...,2} \node[left] at (0,\r+.5) {\small\r};
+  \node at (4.5,.5) {\(\times\)};
+  \node at (.5,.5) {\(s\)};
+  \draw[teal!75!black,very thick,->] (.75,.5) -- (1.5,.5) -- (1.5,1.5) -- (.5,1.5);
+\end{tikzpicture}

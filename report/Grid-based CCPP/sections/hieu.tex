@@ -1,0 +1,137 @@
+% Người phụ trách chính: Dương Minh Hiếu (2670280)
+\chapter{Mô hình bài toán và độ phức tạp}
+\label{chap:ccpp}
+
+\section{Định nghĩa hình thức CCPP trên lưới}
+\label{sec:ccpp-model}
+
+\textbf{Đầu vào.} Một robot chiếm một ô trên bản đồ tĩnh đã biết.
+Ma trận Boolean \(A\) có \(H\) hàng và \(W\) cột, đánh số từ \(0\).
+Trong tọa độ nguyên \((r,c)\), hàng \(r\) tăng xuống dưới và cột \(c\) tăng sang phải.
+Mỗi ô tự do là một đỉnh của đồ thị vô hướng \(G=(F,E)\). Hai đỉnh kề nhau khi hai ô chung cạnh.
+\[
+ F=\{(r,c)\mid 0\le r<H,\ 0\le c<W,\ A_{rc}=\mathrm{True}\},
+ \quad E=\{\{u,v\}\subseteq F\mid \|u-v\|_1=1\}.
+\]
+Cho trước ô xuất phát \(s\in F\). Nếu \(F=\varnothing\) thì không có điểm
+xuất phát hợp lệ. Gọi \(C_s\) là thành phần liên thông chứa \(s\).
+
+\textbf{Đầu ra.} Đường đi \(P=(p_0,\ldots,p_L)\) hợp lệ khi \(L\ge 0\),
+\(p_0=s\), mọi \(p_i\in F\) và \(\{p_{i-1},p_i\}\in E\) với \(1\le i\le L\).
+Robot được thăm lại ô và được dừng ở bất kỳ ô nào. Do đó tập ô đã thăm
+\(V(P)=\{p_i\mid 0\le i\le L\}\) nằm trong \(C_s\).
+Một nghiệm \emph{phủ đầy đủ} còn phải thỏa \(V(P)=C_s\).
+
+\textbf{Mục tiêu.} Trên tập \(\mathcal P\) các đường hợp lệ phủ đầy đủ,
+xét riêng độ dài, tổng số lần đổi hướng và tỷ lệ thăm dư, không gán trọng số giữa chúng.
+\[
+  \min_{P\in\mathcal P} f(P),\qquad
+  f\in\{L,\ T_{90}+T_{180},\ \omega\}.
+\]
+Gọi \(L^\star\) là độ dài tối ưu. Khi so sánh chi phí, cần báo cả tỷ lệ phủ vì đường hợp lệ có thể bỏ sót ô.
+
+\begin{spacing}{1.15}
+\section{Ký hiệu và quy ước chung}
+\label{sec:ccpp-metrics}
+
+\begin{table}[!h]
+  \centering
+  \small
+  \caption{Ký hiệu và đại lượng do \texttt{evaluate} tính trên lưới ban đầu.}
+  \label{tab:ccpp-metrics}
+  \begin{tabularx}{\linewidth}{@{}lXl@{}}
+    \toprule
+    Ký hiệu & Ý nghĩa & Trường kết quả \\
+    \midrule
+    \(N=|C_s|,\ U=|V(P)|\) & Số ô cần phủ và số ô phân biệt đã thăm & --- \\
+    \(\rho=U/N\) & Tỷ lệ phủ & \texttt{coverage} \\
+    \(L=|P|-1\) & Số bước di chuyển & \texttt{length} \\
+    \(T_{90},\,T_{180}\) & Số lần rẽ vuông góc và đảo chiều & \texttt{turns90}, \texttt{turns180} \\
+    \(\omega=(L+1-U)/U\) & Số lượt thăm dư trên mỗi ô đã thăm & \texttt{overlap} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Chỉ dùng các chỉ số trong Bảng~\ref{tab:ccpp-metrics} khi \texttt{valid} đúng. Nếu \(U=N\), giảm \(L\)
+cũng giảm \(\omega\). Đặt \(d_i=p_i-p_{i-1}\). Với \(1\le i<L\),
+tích \(d_i\cdot d_{i+1}\) bằng \(0\) thì tăng \(T_{90}\), bằng \(-1\)
+thì tăng \(T_{180}\), bằng \(1\) thì đi thẳng. Không tính quay ở hai đầu.
+Ví dụ \(a\to b\to a\) có \(L=2\), \(\omega=1/2\) và
+\((T_{90},T_{180})=(0,1)\). Khi \(N=1\), đường \((s)\) phủ đủ với mọi chi phí bằng \(0\).
+
+STC chia lưới thành các khối \(2\times2\) có góc trên trái \((2i,2j)\).
+Chỉ giữ khối đủ bốn ô tự do. Các ô tới được ở mép lẻ hoặc trong khối
+chứa vật cản vẫn thuộc \(C_s\) (Hình~\ref{fig:ccpp-coarse}).
+STC trả đường mở, tính cả đoạn từ \(s\) đến khối đầu tiên nếu có.
+
+\begin{figure}[ht]
+  \centering
+  \begin{minipage}{.35\linewidth}
+    \centering
+    \input{graphics/coarse-grid.tex}
+  \end{minipage}\hfill
+  \begin{minipage}{.62\linewidth}
+    \small
+    Hai ô đậm là vật cản. Ô \(\times\) tự do nhưng bị cô lập,
+    nên \(N=15-2-1=12\). Khối nét đứt bị loại.
+    Từ \(s=(0,0)\), STC chỉ thăm bốn ô trong khối tô màu.
+    Đường đi hợp lệ có \(L=3\), \(T_{90}=2\), \(T_{180}=0\),
+    \(\omega=0\) và \(\rho=4/12\).
+  \end{minipage}
+  \caption{Đường STC trên lưới \(3\times5\) có một khối tự do.}
+  \label{fig:ccpp-coarse}
+\end{figure}
+
+Các thuật toán dùng chung \texttt{(grid, start, seed)} và phải tái lập được
+đường đi. Chọn đều \(s\) theo seed trong các ô nhỏ thuộc khối tự do,
+hoặc trong \(F\) nếu không có khối như vậy.
+
+\section{Cận dưới cho độ dài đường đi}
+\label{sec:ccpp-bound}
+Từ \(s\), mỗi bước thêm tối đa một ô mới, nên \(L\ge U-1\).
+Khi phủ đủ, \(L\ge N-1\), với dấu bằng khi và chỉ khi không lặp ô.
+Trong Hình~\ref{fig:ccpp-coarse}, STC đạt \(U-1=3\) trên phần đã thăm,
+trong khi phủ đủ cần ít nhất \(11\) bước.
+
+\section{Độ khó của bài toán phủ}
+\label{sec:ccpp-hardness}
+
+\textbf{Phủ ngắn nhất.} Cho số nguyên \(K\ge 0\). Bài toán quyết định liệu \(L^\star\le K\) có tính NP-đầy đủ ngay cả khi \(K=N-1\).
+
+Itai, Papadimitriou và Szwarcfiter chứng minh hai bài toán quyết định sự tồn tại của chu trình Hamilton và đường Hamilton trên đồ thị lưới tổng quát đều NP-đầy đủ (Định lý~2.1 và Hệ quả~1)\citep{itai1982grid}. Để giữ đúng một đầu
+cố định và một đầu tự do, ta quy dẫn từ phiên bản chu trình.
+
+\textbf{Phép dựng.} Cho \(G_0\) là đồ thị cảm sinh bởi \(n\) điểm trên lưới vuông.
+Nếu đồ thị không liên thông hoặc có đỉnh bậc nhỏ hơn hai, nó không có chu trình
+Hamilton. Khi đó dùng lưới gồm ba ô thẳng hàng, xuất phát
+ở giữa, không thể phủ đủ với \(K=2\). Nếu không, chọn đỉnh ngoài cùng bên trái của hàng trên cùng làm \(s\). Đỉnh này có đúng hai láng giềng \(v\) bên phải và \(w\) bên dưới. Dùng các đỉnh làm ô tự do, thêm
+một ô \(t\) ngay trên \(v\) và chặn mọi ô còn lại. Hàng mới chỉ có \(t\)
+tự do nên \(t\) chỉ kề \(v\). Đặt \(N=n+1\) và \(K=N-1\).
+Do \(G_0\) liên thông, mỗi chiều của hộp bao ban đầu nhiều nhất là \(n\).
+Việc tạo ma trận sau khi tịnh tiến tọa độ tốn \(O(n^2)\) ô.
+
+\textbf{Chiều thuận.} Mọi chu trình Hamilton của \(G_0\) dùng cả hai
+cạnh tại \(s\). Bỏ cạnh \(sv\), đi từ \(s\) qua \(w\) dọc phần còn lại
+tới \(v\), rồi bước sang \(t\). Đường thu được phủ đủ \(N\) ô trong \(N-1\) bước.
+
+\textbf{Chiều đảo.} Với \(L\le N-1\), có nhiều nhất \(N\) lượt thăm. Phủ đủ buộc mỗi ô xuất hiện đúng một lần. Lá \(t\ne s\) phải là
+điểm cuối và bước cuối là \(v\to t\). Bỏ \(t\) rồi nối \(v\) với \(s\)
+thu được chu trình Hamilton của \(G_0\).
+
+\textbf{Thuộc lớp NP.} Từ \(s\), duyệt cây khung của \(C_s\) theo chiều sâu và quay lui trên mỗi cạnh. Cách này phủ đủ trong \(2(N-1)\) bước. Do đó nếu có nghiệm thì có
+chứng cứ dài tối đa \(\min\{K,2(N-1)\}\) bước, kiểm tra được trong thời gian
+đa thức ngay cả khi \(K\) mã hóa nhị phân. Suy ra tìm \(L^\star\) là NP-khó.
+
+\textbf{Các biến thể liên quan.} Với dao vuông đơn vị song song các trục,
+Arkin, Fekete và Mitchell chứng minh tối thiểu độ dài hành trình
+\emph{lawn mowing} (dao được ra ngoài miền) là NP-khó ngay trên đa giác đơn,
+còn \emph{milling} (dao phải nằm trong miền) là NP-khó trên đa giác có lỗ
+(mục~3, Hệ quả~1 và~2)\citep{arkin2000lawn}.
+
+Arkin và cộng sự chứng minh bài toán tối thiểu số lần quay trong \emph{milling} là NP-khó ngay
+trên miền trực giao mỏng (Định lý~3.1)\citep{arkin2005turns}.
+Họ xét hành trình đóng và tính một lần đảo chiều bằng hai đơn vị quay.
+Ở đây đường đi có điểm cuối tự do và một lần đảo chiều chỉ tăng
+\(T_{180}\) một đơn vị. Kết quả trên chưa chứng minh độ khó của việc
+tối thiểu \(T_{90}+T_{180}\) theo quy ước này.
+\end{spacing}
