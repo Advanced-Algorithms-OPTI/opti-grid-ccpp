@@ -3,5 +3,53 @@
 % Ánh: mô tả local search/đổi cạnh, ngân sách, seed và kết quả trước-sau.
 \textit{[Ánh hoàn thiện nếu thực hiện.]}
 \section{A* có phạt quay (tùy chọn)}
-% Cường: chỉ giữ mục này nếu đã cài; mô tả lambda và kết quả đo.
-\textit{[Cường hoàn thiện nếu thực hiện.]}
+Trong phần mở rộng, xét một đường đi $P=(v_0,v_1,\ldots,v_L)$ gồm $L$ bước,
+với hướng bước $d_i=v_i-v_{i-1}$ cho $i=1,\ldots,L$. Đặt
+$\tau_i=1$ nếu $i>1$ và $d_i\ne d_{i-1}$; nếu không thì $\tau_i=0$. Khi đó
+chi phí bước thứ $i$ và tổng chi phí đường đi lần lượt là
+\[
+ c_i=1+\lambda\tau_i,
+ \qquad
+ J_\lambda(P)=\sum_{i=1}^{L}c_i=L+\lambda(T_{90}+T_{180}),
+\]
+trong đó $\lambda\geq0$ là hệ số phạt; mỗi lần đổi hướng, dù 90° hay 180°,
+cộng cùng một khoản $\lambda$.
+Ở đầu một đoạn backtracking, hướng của bước ngay trước đó được dùng nếu đã
+xác định. Bước đầu tiên của toàn đường đi không bị phạt vì không có hướng
+trước đó.
+
+Trạng thái tìm kiếm gồm vị trí và hướng của bước trước đó. Manhattan vẫn
+admissible và consistent với mọi $\lambda\geq0$, bởi chi phí mỗi bước ít nhất là 1 và
+Manhattan là cận dưới số bước còn lại. Do đó A* tối ưu theo hàm mục tiêu có
+phạt quay; khi $\lambda>0$, điều đó không có nghĩa đường trả về tối ưu theo
+độ dài thuần.
+
+Khi kết hợp với chọn frontier theo độ dài A* thực, frontier vẫn được chọn
+theo số bước ngắn nhất; nếu $\lambda>0$, đường nối tới frontier đó được tìm
+lại bằng hàm mục tiêu có phạt quay. Các lượt tìm bổ sung được tính vào tổng
+số lần gọi A* và số node mở rộng.
+
+\begin{center}
+\scriptsize
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{rrrrrrr}
+\toprule
+$\lambda$ & $L$ & $T_{90}$ & $T_{180}$ & Overlap & Runtime (s) & Gọi A*/node \\
+\midrule
+0 & 126 (72.75) & 18 (28.50) & 0 (8.75) & 0.06488 (0.87923) & 0.002998 (0.002194) & 2.5 (8.75) / 12 (58) \\
+0.25 & 126 (72.75) & 18 (28.50) & 0 (8.75) & 0.06488 (0.87923) & 0.002683 (0.001983) & 2.5 (8.75) / 12 (58) \\
+0.5 & 126 (72.75) & 18 (28.50) & 0 (8.75) & 0.06488 (0.87923) & 0.002779 (0.002315) & 2.5 (8.75) / 12 (58) \\
+1 & 126 (72.75) & 18 (28.50) & 0 (8.75) & 0.06488 (0.87923) & 0.002756 (0.001906) & 2.5 (8.75) / 12 (58) \\
+2 & 126 (72.75) & 18 (28.50) & 0 (8.75) & 0.06488 (0.87923) & 0.003139 (0.002059) & 2.5 (8.75) / 13 (58) \\
+\bottomrule
+\end{tabular}%
+}
+\end{center}
+
+Bảng trình bày median (IQR) trên 30 instance phòng, răng lược và xoắn ốc.
+Coverage bằng 1 ở tất cả 150 lượt chạy. Trên tập này, median độ dài, lượt
+quay và overlap không đổi theo $\lambda$; median node mở rộng tăng nhẹ ở
+$\lambda=2$. Runtime được đo một lần trên mỗi instance--$\lambda$, do đó
+những biến động nhỏ không đủ cơ sở để kết luận xu hướng hiệu năng. Kiểm tra
+$\lambda=0$ trên 24 cặp start--goal từ các ca T21 cho cùng độ dài đường với
+A* Manhattan hiện tại.\par

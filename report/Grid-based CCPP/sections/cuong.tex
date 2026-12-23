@@ -1,17 +1,239 @@
 % Người phụ trách: Lưu Chí Cường (2670811)
-\section{A* và BA* — Boustrophedon + A*}
-\subsection{A* trên lưới 4 hướng}
-% Heuristic Manhattan, tính admissible/consistent, heap và node mở rộng.
-\textit{[Cường hoàn thiện.]}
-\subsection{Boustrophedon và điểm tới hạn}
-% Bảng ưu tiên theo paper/đặc tả, định nghĩa điểm tới hạn.
-\textit{[Cường hoàn thiện.]}
-\subsection{Danh sách backtracking và chọn điểm}
-% Cấu trúc, quy tắc cập nhật, Euclid và tie-break.
-\textit{[Cường hoàn thiện.]}
-\subsection{Tính đúng, completeness và điều kiện dừng}
-% Bất biến, tiến triển mỗi pha, hữu hạn ô; nêu không tối ưu.
-\textit{[Cường hoàn thiện.]}
+\section{A* và BA* — Boustrophedon kết hợp A*}
+
+\subsection{A* trên lưới bốn hướng}
+Trong một lần tìm đường backtracking, mỗi ô tự do đã thăm là một đỉnh; hai
+đỉnh nối cạnh khi hai ô kề nhau theo Bắc, Đông, Nam hoặc Tây. Gọi $v=(r_v,c_v)$
+là ô hiện tại, $s=(r_s,c_s)$ là ô xuất phát tại điểm tới hạn và
+$t=(r_t,c_t)$ là ô frontier đích. Mỗi cạnh có chi phí một bước. A* đánh giá
+ô $v$ bằng
+\[
+ f(v)=g(v)+h(v),
+\]
+trong đó $g(v)$ là số bước đã đi từ $s$ đến $v$, còn heuristic Manhattan là
+\[
+ h(v)=|r_v-r_t|+|c_v-c_t|.
+\]
+Ở đây $r$ và $c$ lần lượt là chỉ số hàng và cột, đánh số từ 0; một bước ngang hoặc dọc có
+chi phí 1. Mọi đường từ $v$ đến $t$ cần ít nhất $h(v)$ bước. Manhattan không
+vượt quá chi phí thật; trên lưới bốn hướng nó cũng
+consistent vì qua một cạnh, Manhattan thay đổi nhiều nhất 1 \citep{hart1968astar}. Do đó A* trả về
+đường ít bước nhất trên đồ thị ô đã thăm khi tìm kiếm kết thúc ở đích.
+
+Hàng đợi ưu tiên sắp xếp trạng thái theo tổng chi phí ước lượng; chi phí tốt
+nhất đến mỗi ô và quan hệ cha được lưu để loại bỏ trạng thái cũ và dựng lại
+đường đi. Số node mở rộng đếm các trạng thái hợp lệ được lấy khỏi hàng đợi,
+kể cả đích nếu tìm thấy. Khi heuristic bằng 0, tìm kiếm tương đương Dijkstra
+trên đồ thị có trọng số đơn vị.
+
+Một lần tìm đường A* được thực hiện theo các bước sau:
+\begin{enumerate}
+  \item Khởi tạo chi phí $g(s)=0$, đặt $s$ vào tập OPEN với khóa $f(s)=h(s)$.
+  \item Lấy khỏi OPEN trạng thái có $f$ nhỏ nhất. Nếu trạng thái là đích $t$,
+  lần theo quan hệ cha để dựng đường đi rồi kết thúc.
+  \item Với mỗi ô tự do đã thăm kề trạng thái hiện tại, tính
+  $g_{\mathrm{mới}}=g(v)+1$. Nếu giá trị này nhỏ hơn chi phí đang lưu, cập nhật
+  chi phí, ghi nhận cha và đưa trạng thái vào OPEN với khóa
+  $f=g_{\mathrm{mới}}+h$.
+  \item Lặp lại cho đến khi lấy được đích hoặc OPEN rỗng. Trường hợp sau có
+  nghĩa là không tồn tại đường nối trong đồ thị đã thăm.
+\end{enumerate}
+Đường trả về gồm cả điểm đầu và điểm cuối; khi nối vào path phủ hiện tại,
+điểm đầu được bỏ để không lặp hai lần liên tiếp cùng một ô.
+
+\subsection{Chuyển động boustrophedon và điểm tới hạn}
+\paragraph{Định nghĩa BA* trên lưới.}
+Cho đồ thị lưới $G=(V,E)$, trong đó $V$ là tập ô tự do và $(u,v)\in E$
+khi hai ô kề nhau theo một trong bốn hướng. Với ô xuất phát $s\in V$, ký hiệu
+$C_s$ là thành phần liên thông chứa $s$. BA* tạo một đường đi
+$P=(v_0,v_1,\ldots,v_L)$ thỏa $v_0=s$ và $(v_{i-1},v_i)\in E$ với mọi
+$i=1,\ldots,L$. Mục tiêu của biến thể được khảo sát là thăm mọi ô trong
+$C_s$; các ô có thể xuất hiện lặp lại trong $P$ do những đoạn backtracking.
+
+Thuật toán luân phiên hai pha. Pha boustrophedon đi đến khi ô hiện tại không
+còn láng giềng tự do chưa thăm. Tại vị trí tới hạn $x$, frontier được định
+nghĩa là
+\[
+ F=\{v\in V_{\mathrm{visited}}:\exists u\in V\setminus V_{\mathrm{visited}}
+ \text{ sao cho }(u,v)\in E\},
+\]
+trong đó $V_{\mathrm{visited}}$ là tập ô đã được thăm. Nếu $F\ne\varnothing$,
+thuật toán chọn một $q\in F$ theo tiêu chí backtracking, nối $x$ tới $q$ bằng
+đường trên đồ thị con cảm sinh bởi các ô đã thăm, rồi tiếp tục pha quét. Nếu
+$F=\varnothing$, không còn ô chưa thăm trong $C_s$ và thuật toán kết thúc.
+Định nghĩa này mô tả BA* trên lưới bốn hướng đang xét; nó không khẳng định
+đường đi phủ là nghiệm tối ưu theo độ dài hay số lần quay.
+
+\paragraph{Độ khó của mục tiêu tối ưu.}
+Xét phiên bản quyết định của bài toán tối ưu độ dài đường phủ: có tồn tại
+đường đi bắt đầu tại $s$, phủ mọi đỉnh của đồ thị lưới và có độ dài không quá
+$N-1$ hay không? Một đường đi phủ $N$ đỉnh với không quá $N-1$ bước phải thăm
+mỗi đỉnh đúng một lần, nên chính là đường Hamilton bắt đầu tại $s$. Ngược lại,
+một đường Hamilton bắt đầu tại $s$ cho đường phủ độ dài $N-1$. Vì bài toán
+Hamilton path trên đồ thị lưới tổng quát là NP-khó, bài toán tối ưu đường phủ
+tổng quát cũng NP-khó \citep{itai1982grid}. Do đó, không thể suy ra BA* tìm
+đường phủ ngắn nhất trên mọi lưới. A* chỉ tối ưu đoạn nối tới frontier đã
+chọn, không tối ưu toàn bộ chuỗi quyết định phủ.
+
+BA* của bài báo Viet và cộng sự là thuật toán online cho workspace chưa biết:
+robot tạo mô hình tiling khi di chuyển, đi boustrophedon đến điểm tới hạn,
+chọn điểm backtracking từ kiến thức đã tích lũy, rồi tìm đường tránh vật cản
+tới điểm bắt đầu vùng chưa phủ tiếp theo \citep{viet2013bastar}. Bài báo mô tả
+thứ tự ưu tiên tuyệt đối Bắc--Nam--Đông--Tây và mô hình tiling theo kích thước
+robot.
+
+Trong nghiên cứu này, workspace được biểu diễn bằng lưới nhị phân hữu hạn và
+robot quan sát toàn bộ lưới trước khi lập kế hoạch. Boustrophedon là chuyển
+động quét qua lại: robot đi dọc một dải, chuyển sang dải kế bên rồi quét theo
+chiều ngược lại. Hướng quét ban đầu là Đông. Tại mỗi ô, thuật toán xét lần
+lượt bốn lựa chọn: tiếp tục theo hướng hiện tại, rẽ trái, rẽ phải, rồi đi
+ngược hướng. Chỉ ô tự do chưa thăm mới được chọn.
+
+Nếu ô phía trước đã bị chặn hoặc đã thăm, robot chưa kết luận rằng pha quét
+đã kết thúc. Nó tiếp tục kiểm tra hai ô ngang. Chẳng hạn, khi đang đi sang
+Đông, nếu ô phía trước không thể đi nhưng ô phía Bắc còn tự do và chưa thăm,
+robot bước lên phía Bắc rồi đổi hướng quét sang Tây để phủ dải kế tiếp theo
+chiều ngược lại. Nếu bước ngang không khả dụng nhưng ô phía sau còn chưa
+thăm, robot có thể chọn bước đó. Vì thế, “không đi tiếp thẳng được” chỉ là
+tình huống chuyển hướng; chưa phải điểm tới hạn.
+
+Điểm tới hạn chỉ xuất hiện khi cả bốn ô kề theo Bắc, Đông, Nam và Tây đều
+không phải ô tự do chưa thăm. Khi ấy không còn bước boustrophedon hợp lệ từ vị
+trí hiện tại, nên thuật toán chuyển sang backtracking để tìm một vùng chưa
+phủ khác. Quy tắc ưu tiên tương đối đang khảo sát khác với thứ tự tuyệt đối
+Bắc--Nam--Đông--Tây được mô tả trong bài báo; sự khác biệt này cần được tính
+đến khi đối chiếu kết quả.
+
+\subsection{Frontier, backtracking và đường nối}
+Tập frontier gồm các ô đã thăm còn ít nhất một láng giềng tự do chưa thăm.
+Sau mỗi bước phủ mới, thuật toán cập nhật ô hiện tại và các láng giềng của nó;
+thứ tự chèn được giữ để giải quyết các trường hợp khoảng cách bằng nhau, còn
+các phần tử đã bị loại được xử lý bằng
+lazy deletion. Tại điểm tới hạn, cấu hình mặc định chọn frontier gần nhất
+theo khoảng cách Euclid. Cụ thể, với điểm tới hạn $s_c=(r_c,c_c)$ và frontier
+$q=(r_q,c_q)$, khoảng cách dùng để xếp hạng là
+\[
+ d_E(s_c,q)=\sqrt{(r_c-r_q)^2+(c_c-c_q)^2}.
+\]
+Nếu khoảng cách bằng nhau, phần tử đứng trước trong thứ tự chèn được chọn.
+Sau đó A* nối điểm tới hạn tới frontier trên đồ thị
+chỉ gồm các ô đã thăm, đường nối được thêm vào path (vì vậy có thể tạo
+overlap). Planner lặp lại đến khi frontier rỗng.
+
+Khác với bài báo, vốn xác định danh sách backtracking khi robot tới điểm tới
+hạn từ mô hình đã tích lũy, phương pháp khảo sát ở đây cập nhật frontier sau
+từng bước phủ mới.
+
+Phương pháp khảo sát xác định frontier theo lân cận bốn hướng, trong khi bài
+báo dùng các điều kiện góc trên tám ô lân cận của tiling; đường nối ở đây là
+đường trên lưới bốn hướng và không áp dụng bước làm trơn A*SPT. Vì vậy, kết
+quả được trình bày cho biến thể lưới bốn hướng này, không phải phép tái lập
+trực tiếp các kết quả của bài báo.
+
+Các lựa chọn thiết kế có vai trò khác nhau. Ưu tiên boustrophedon tạo đường
+quét có cấu trúc; khoảng cách Euclid xếp hạng frontier với chi phí thấp nhưng
+không xét vật cản; A* sau đó tìm đường tránh vật cản trên vùng đã thăm.
+Manhattan là cận dưới nhất quán cho lưới bốn hướng có chi phí đơn vị, còn
+heuristic bằng 0 là đối chứng Dijkstra. Trong ablation trên 30 bản đồ, chọn
+frontier theo độ dài đường A* làm median số node mở rộng tăng từ 12 lên 289.5;
+dùng heuristic bằng 0 làm median tăng từ 12 lên 38.5. Chi tiết được trình bày
+ở Mục 5.8.
+
+\paragraph{Trình tự thực hiện BA*.}
+Với lưới $G$ và ô xuất phát $s$, thuật toán thực hiện tuần tự:
+\begin{enumerate}
+  \item Khởi tạo vị trí hiện tại bằng $s$, path bằng $(s)$, đánh dấu $s$ đã
+  thăm và xác định các ô frontier ban đầu.
+  \item Tại vị trí hiện tại, xét các hướng theo thứ tự boustrophedon. Nếu có
+  ô tự do chưa thăm, di chuyển sang ô đó, nối ô vào path, đánh dấu đã thăm
+  và cập nhật frontier ở ô mới cùng các ô kề. Sau bước ngang hoặc bước ngược,
+  đổi hướng quét để tạo dải kế tiếp theo chiều đối diện.
+  \item Nếu không còn ô tự do chưa thăm kề theo bất kỳ hướng nào, kết thúc
+  pha quét tại điểm tới hạn $x$.
+  \item Nếu frontier rỗng, dừng. Nếu không, chọn $q\in F$ gần $x$ nhất theo
+  khoảng cách Euclid trong cấu hình mặc định. Tìm đường A* từ $x$ tới $q$ trên
+  đồ thị các ô đã thăm rồi nối đoạn đường này vào path, bỏ ô đầu $x$.
+  \item Đặt vị trí hiện tại thành $q$, lấy hướng cuối của đoạn nối làm hướng
+  quét mới, cập nhật frontier quanh $q$ và quay lại bước 2.
+\end{enumerate}
+Mỗi backtracking thành công được tiếp nối bởi ít nhất một bước phủ mới vì
+$q$ được chọn từ frontier. Thuật toán dừng khi frontier rỗng.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=0.78cm,y=0.72cm,>=Stealth,line cap=round,line join=round,
+  free/.style={fill=white}, visited/.style={fill=blue!16},
+  critical/.style={circle,draw=orange!85!black,fill=orange!25,thick,minimum size=6mm},
+  frontier/.style={diamond,draw=blue!75!black,fill=blue!25,thick,minimum size=5mm}]
+  % Các dải quét đã phủ ở dưới; dải trên cùng còn chưa phủ.
+  \fill[gray!10] (0,0) rectangle (8,5);
+  \foreach \y in {0,1,2} {\fill[visited] (0,\y) rectangle (8,\y+1);}
+  \draw[step=1,gray!55,thin] (0,0) grid (8,5);
+  \draw[thick] (0,0) rectangle (8,5);
+  % Đường boustrophedon đến điểm tới hạn x.
+  \draw[red!80!black,line width=2.2pt,-{Stealth[length=3mm]}]
+    (0.5,0.5) -- (7.5,0.5) -- (7.5,1.5) -- (0.5,1.5)
+    -- (0.5,2.5) -- (6.5,2.5);
+  % Điểm tới hạn x và frontier q; đường A* quay lại dọc vùng đã thăm.
+  \node[critical] (cp) at (6.5,2.5) {};
+  \node[above right=1mm,orange!85!black] at (cp) {$x$: điểm tới hạn};
+  \node[frontier] (fp) at (0.5,2.5) {};
+  \node[anchor=east,blue!75!black] at (-0.12,2.5) {$q$: frontier};
+  \draw[blue!75!black,line width=2pt,dashed,-{Stealth[length=3mm]}]
+    (cp) -- (5.5,2.5) -- (4.5,2.5) -- (3.5,2.5) -- (2.5,2.5) -- (fp);
+  % Sau backtracking, quét lên dải chưa phủ rồi tiếp tục sang phải.
+  \draw[green!45!black,line width=2.2pt,-{Stealth[length=3mm]}]
+    (0.5,2.5) -- (0.5,3.5) -- (7.5,3.5);
+\end{tikzpicture}
+\par\medskip
+\begin{tabular}{@{}ll@{}}
+\textcolor{red!80!black}{\rule{1cm}{2pt}} & Pha boustrophedon đã đi \\
+\textcolor{blue!75!black}{\rule{1cm}{1.5pt}} & Đường backtracking A* \\
+\textcolor{green!45!black}{\rule{1cm}{2pt}} & Pha quét tiếp
+\end{tabular}
+\caption{Minh họa một chu kỳ BA*: quét đến điểm tới hạn, backtracking trên vùng đã thăm đến frontier, rồi tiếp tục phủ nhánh chưa thăm.}
+\label{fig:bastar-cycle}
+\end{figure}
+
+\subsection{Tính đúng, completeness và tối ưu}
+Với giả định lưới hữu hạn, start tự do và chuyển động bốn hướng, mọi ô mà
+planner thăm đều tự do và mọi cặp ô liên tiếp trong path kề bốn hướng. Mỗi ô
+được thêm vào frontier khi còn láng giềng chưa thăm; cập nhật được thực hiện
+trên ô mới và các ô kề, tức các ô biên mà trạng thái chưa thăm của chúng có
+thể vừa đổi. Nếu còn ô chưa thăm trong thành phần liên thông chứa start, tồn
+tại ít nhất một ô đã thăm kề với ô chưa thăm; ô biên đó phải còn trong
+frontier. Từ vị trí hiện tại, A* đi qua các ô đã thăm; các ô đã thăm liên
+thông vì chúng được nối với path đã đi. Khi tới frontier, nó có ít nhất một
+bước hợp lệ tới ô chưa thăm. Vì vậy mỗi vòng backtracking thành công được
+tiếp nối bởi tiến triển phủ; trên lưới hữu hạn, thuật toán dừng khi không còn
+ô chưa thăm trong thành phần liên thông chứa start.
+
+Đảm bảo trên là completeness của phương pháp bốn hướng dưới các giả định
+trên, không phải đảm bảo tối ưu toàn cục. A* tìm đường ngắn nhất tới frontier
+đã được chọn, nhưng frontier được chọn tham lam bằng Euclid; quyết định
+boustrophedon cũng cố định theo thứ tự ưu tiên. Do đó không suy ra đường phủ
+toàn cục ngắn nhất hoặc ít lượt quay nhất.
+
+Tính hợp lệ và coverage được kiểm tra trên phòng, hình U, răng lược, xoắn ốc,
+hành lang một ô, hai phòng nối bằng cửa và ba bản đồ ngẫu nhiên kích thước
+$7\times8$. Trên các cấu hình kiểm tra này, mọi bước đều là bước tự do kề
+bốn hướng và coverage của thành phần chứa start bằng 1. Đây là kiểm chứng
+hữu hạn trên các cấu hình đại diện; completeness tổng quát vẫn dựa trên lập
+luận frontier và tính hữu hạn của lưới, không dựa riêng vào các ví dụ.
+
 \subsection{Độ phức tạp}
-% Chi phí theo k lần backtrack, A* và cấu trúc dữ liệu; worst case.
-\textit{[Cường hoàn thiện.]}
+Gọi $N$ là số ô tự do trong thành phần liên thông chứa start, $k$ là số lần
+backtracking thành công và $F\leq N$ là số ô frontier tại một thời điểm.
+Chọn bước boustrophedon xét
+tối đa bốn hướng, nên tốn $O(1)$ mỗi bước mới. Cập nhật frontier xét ô hiện
+tại cùng tối đa bốn láng giềng, mỗi ô có tối đa bốn láng giềng; chi phí là
+$O(1)$ mỗi lần cập nhật.
+
+Chọn frontier hiện duyệt \texttt{frontier\_order}, nên tốn $O(F)$ tại mỗi điểm tới
+hạn. Mỗi lần A* chạy trên tối đa $N$ ô và tối đa $4N$ cạnh; với heap nhị phân,
+cận trên là $O(N\log N)$ thời gian và $O(N)$ bộ nhớ phụ trợ. Việc dựng
+\texttt{visited\_grid} tốn $O(N)$ mỗi lần backtracking. Tổng thời gian có thể chặn
+bằng $O(N+kN\log N)$, ngoài chi phí ghi path; do path có thể chứa các ô lặp,
+bộ nhớ đầu ra tỷ lệ với độ dài path, tối đa thô $O(kN)$ ngoài các cấu trúc
+phụ trợ $O(N)$. Đây là cận trên theo số lần backtracking, không phải khẳng
+định runtime thực nghiệm.
