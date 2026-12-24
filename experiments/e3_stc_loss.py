@@ -33,6 +33,7 @@ OBSTACLE_DENSITIES: tuple[float, ...] = (0.0, 0.02, 0.05, 0.10, 0.15, 0.20, 0.25
 CSV_COLUMNS: tuple[str, ...] = (
     "experiment",
     "case",
+    "tree",
     "resolution",
     "downsample_factor",
     "density",
@@ -48,6 +49,7 @@ CSV_COLUMNS: tuple[str, ...] = (
     "turns90",
     "turns180",
     "overlap",
+    "error",
 )
 
 MISSED_COLUMNS: tuple[str, ...] = ("case", "resolution", "seed", "row", "col")
@@ -134,28 +136,59 @@ def _evaluate_one(
     tree: str,
     downsample_factor: int | str = "",
     density: float | str = "",
-) -> tuple[dict[str, object], list[Cell], list[Cell]]:
-    """Run STC on a copy of ``grid``, evaluate on original ``grid``, and collect missed cells."""
-    start = sample_start(grid, seed=seed)
-    in_coarse = start_in_free_coarse(grid, start)
-    path = stc.plan(grid.copy(), start, seed=seed, tree=tree)
-    metrics = evaluate(grid, start, path)
+) -> tuple[dict[str, object], list[Cell] | None, list[Cell] | None]:
+    """Run STC on a copy of ``grid``, evaluate on original ``grid``, and collect missed cells.
 
-    reachable = component_mask(grid, start)
-    reachable_count = int(reachable.sum())
-    missed = find_missed_cells(grid, start, path)
-    covered_count = reachable_count - len(missed)
+    Per-run errors are recorded in the ``error`` column with blank metrics so the
+    rest of the batch continues.
+    """
+    start: Cell | None = None
+    in_coarse: bool | None = None
+    try:
+        start = sample_start(grid, seed=seed)
+        in_coarse = bool(start_in_free_coarse(grid, start))
+        path = stc.plan(grid.copy(), start, seed=seed, tree=tree)
+        metrics = evaluate(grid, start, path)
+        reachable = component_mask(grid, start)
+        reachable_count = int(reachable.sum())
+        missed = find_missed_cells(grid, start, path)
+        covered_count = reachable_count - len(missed)
+    except Exception as exc:
+        row: dict[str, object] = {
+            "experiment": experiment,
+            "case": case,
+            "tree": tree,
+            "resolution": f"{grid.shape[0]}x{grid.shape[1]}",
+            "downsample_factor": downsample_factor,
+            "density": density,
+            "seed": seed,
+            "start": "" if start is None else f"{start[0]},{start[1]}",
+            "start_in_free_coarse": "" if in_coarse is None else str(in_coarse).lower(),
+            "valid": "",
+            "coverage": "",
+            "reachable_cells": "",
+            "covered_cells": "",
+            "missed_cells_count": "",
+            "length": "",
+            "turns90": "",
+            "turns180": "",
+            "overlap": "",
+            "error": f"{type(exc).__name__}: {exc}",
+        }
+        return row, None, None
 
-    row: dict[str, object] = {
+    is_valid = bool(metrics["valid"])
+    row = {
         "experiment": experiment,
         "case": case,
+        "tree": tree,
         "resolution": f"{grid.shape[0]}x{grid.shape[1]}",
         "downsample_factor": downsample_factor,
         "density": density,
         "seed": seed,
         "start": f"{start[0]},{start[1]}",
         "start_in_free_coarse": str(in_coarse).lower(),
-        "valid": str(bool(metrics["valid"])).lower(),
+        "valid": str(is_valid).lower(),
         "coverage": "" if metrics["coverage"] is None else f"{metrics['coverage']:.6f}",
         "reachable_cells": reachable_count,
         "covered_cells": covered_count,
@@ -164,6 +197,7 @@ def _evaluate_one(
         "turns90": metrics["turns90"],
         "turns180": metrics["turns180"],
         "overlap": "" if metrics["overlap"] is None else f"{metrics['overlap']:.6f}",
+        "error": "",
     }
     return row, path, missed
 
@@ -189,28 +223,32 @@ def _draw_loss_curves(rows: list[dict[str, object]], out_path: Path) -> None:
     figure, (ax_res, ax_den) = plt.subplots(1, 2, figsize=(11, 4.2))
     try:
         factors = sorted(res_groups)
-        res_means = [float(np.mean(res_groups[f])) * 100.0 for f in factors]
-        res_mins = [float(np.min(res_groups[f])) * 100.0 for f in factors]
-        res_maxs = [float(np.max(res_groups[f])) * 100.0 for f in factors]
-        x_res = np.arange(len(factors))
-        ax_res.plot(x_res, res_means, marker="o", color="#1769aa", linewidth=2)
-        ax_res.fill_between(x_res, res_mins, res_maxs, color="#1769aa", alpha=0.18)
-        ax_res.set_xticks(x_res)
-        ax_res.set_xticklabels([res_labels[f] for f in factors])
+        if factors:
+            res_means = [float(np.mean(res_groups[f])) * 100.0 for f in factors]
+            res_mins = [float(np.min(res_groups[f])) * 100.0 for f in factors]
+            res_maxs = [float(np.max(res_groups[f])) * 100.0 for f in factors]
+            x_res = np.arange(len(factors))
+            ax_res.plot(x_res, res_means, marker="o", color="#1769aa", linewidth=2)
+            ax_res.fill_between(x_res, res_mins, res_maxs, color="#1769aa", alpha=0.18)
+            ax_res.set_xticks(x_res)
+            ax_res.set_xticklabels([res_labels[f] for f in factors])
         ax_res.set_ylim(0, 105)
         ax_res.set_ylabel("Coverage (%)")
         ax_res.set_title("STC coverage vs. downsampling resolution")
         ax_res.grid(True, linestyle="--", alpha=0.4)
 
         densities = sorted(den_groups)
-        den_means = [float(np.mean(den_groups[d])) * 100.0 for d in densities]
-        den_mins = [float(np.min(den_groups[d])) * 100.0 for d in densities]
-        den_maxs = [float(np.max(den_groups[d])) * 100.0 for d in densities]
-        ax_den.plot([d * 100.0 for d in densities], den_means, marker="s", color="#d84315", linewidth=2)
-        ax_den.fill_between([d * 100.0 for d in densities], den_mins, den_maxs, color="#d84315", alpha=0.18)
+        if densities:
+            den_means = [float(np.mean(den_groups[d])) * 100.0 for d in densities]
+            den_mins = [float(np.min(den_groups[d])) * 100.0 for d in densities]
+            den_maxs = [float(np.max(den_groups[d])) * 100.0 for d in densities]
+            ax_den.plot([d * 100.0 for d in densities], den_means, marker="s", color="#d84315", linewidth=2)
+            ax_den.fill_between([d * 100.0 for d in densities], den_mins, den_maxs, color="#d84315", alpha=0.18)
         ax_den.set_xlabel("Obstacle density (%)")
         ax_den.set_ylim(0, 105)
-        ax_den.set_title("STC coverage vs. obstacle density (64x64)")
+        den_resolutions = [str(row["resolution"]) for row in rows if row["experiment"] == "density"]
+        den_suffix = f" ({den_resolutions[0]})" if den_resolutions else ""
+        ax_den.set_title(f"STC coverage vs. obstacle density{den_suffix}")
         ax_den.grid(True, linestyle="--", alpha=0.4)
 
         figure.tight_layout()
@@ -237,12 +275,26 @@ def run_e3(
     rows: list[dict[str, object]] = []
     missed_rows: list[dict[str, object]] = []
 
+    def _record_missed(row: dict[str, object], missed: list[Cell] | None) -> None:
+        if row["valid"] != "true" or missed is None:
+            return
+        for r, c in missed:
+            missed_rows.append(
+                {
+                    "case": row["case"],
+                    "resolution": row["resolution"],
+                    "seed": row["seed"],
+                    "row": r,
+                    "col": c,
+                }
+            )
+
     # 1. Coverage vs downsampling resolution
     base_map = build_base_obstacle_map(size=base_size)
     for factor in RESOLUTION_FACTORS:
         grid = base_map if factor == 1 else downsample(base_map, factor)
         for seed in run_seeds:
-            row, _path, _missed = _evaluate_one(
+            row, _path, missed = _evaluate_one(
                 experiment="resolution",
                 case=f"downsample_f{factor}",
                 grid=grid,
@@ -251,12 +303,13 @@ def run_e3(
                 downsample_factor=factor,
             )
             rows.append(row)
+            _record_missed(row, missed)
 
     # 2. Coverage vs obstacle density
     for density in OBSTACLE_DENSITIES:
         for seed in run_seeds:
             grid = random_obstacles(density_size, density_size, density=density, seed=seed)
-            row, _path, _missed = _evaluate_one(
+            row, _path, missed = _evaluate_one(
                 experiment="density",
                 case=f"density_{density:.2f}",
                 grid=grid,
@@ -265,18 +318,14 @@ def run_e3(
                 density=f"{density:.2f}",
             )
             rows.append(row)
+            _record_missed(row, missed)
 
     # 3. Grid-aligned vs misaligned 16x16 maps (same obstacles shifted by (+1, +1))
     aligned_grid = build_aligned_map()
     misaligned_grid = build_misaligned_map()
-    visual_seed = run_seeds[0]
 
-    aligned_path: list[Cell] = []
-    aligned_missed: list[Cell] = []
-    aligned_cov = 0.0
-    misaligned_path: list[Cell] = []
-    misaligned_missed: list[Cell] = []
-    misaligned_cov = 0.0
+    aligned_sample: tuple[list[Cell], list[Cell], float] | None = None
+    misaligned_sample: tuple[list[Cell], list[Cell], float] | None = None
 
     for case_name, grid in (("aligned", aligned_grid), ("misaligned", misaligned_grid)):
         for seed in run_seeds:
@@ -288,22 +337,13 @@ def run_e3(
                 tree=tree,
             )
             rows.append(row)
-            if seed == visual_seed:
-                for r, c in missed:
-                    missed_rows.append(
-                        {
-                            "case": case_name,
-                            "resolution": row["resolution"],
-                            "seed": seed,
-                            "row": r,
-                            "col": c,
-                        }
-                    )
-                cov_val = float(row["coverage"]) if row["coverage"] != "" else 0.0
-                if case_name == "aligned":
-                    aligned_path, aligned_missed, aligned_cov = path, missed, cov_val
-                else:
-                    misaligned_path, misaligned_missed, misaligned_cov = path, missed, cov_val
+            _record_missed(row, missed)
+            if row["valid"] == "true" and path is not None and missed is not None and row["coverage"] != "":
+                cov_val = float(row["coverage"])
+                if case_name == "aligned" and aligned_sample is None:
+                    aligned_sample = (path, missed, cov_val)
+                elif case_name == "misaligned" and misaligned_sample is None:
+                    misaligned_sample = (path, missed, cov_val)
 
     runs_csv = output_dir / "e3_stc_loss.csv"
     with runs_csv.open("w", newline="", encoding="utf-8") as handle:
@@ -317,36 +357,42 @@ def run_e3(
         writer.writeheader()
         writer.writerows(missed_rows)
 
-    aligned_png = output_dir / "e3_stc_aligned.png"
-    draw_missed(
-        aligned_grid,
-        aligned_path,
-        aligned_missed,
-        aligned_png,
-        title=f"STC aligned 16x16 (coverage={aligned_cov * 100:.1f}%, missed={len(aligned_missed)})",
-        show_coarse_grid=True,
-    )
+    outputs: dict[str, Path] = {
+        "runs_csv": runs_csv,
+        "missed_csv": missed_csv,
+    }
 
-    misaligned_png = output_dir / "e3_stc_misaligned.png"
-    draw_missed(
-        misaligned_grid,
-        misaligned_path,
-        misaligned_missed,
-        misaligned_png,
-        title=f"STC misaligned 16x16 (coverage={misaligned_cov * 100:.1f}%, missed={len(misaligned_missed)})",
-        show_coarse_grid=True,
-    )
+    if aligned_sample is not None:
+        aligned_path, aligned_missed, aligned_cov = aligned_sample
+        aligned_png = output_dir / "e3_stc_aligned.png"
+        draw_missed(
+            aligned_grid,
+            aligned_path,
+            aligned_missed,
+            aligned_png,
+            title=f"STC aligned 16x16 (coverage={aligned_cov * 100:.1f}%, missed={len(aligned_missed)})",
+            show_coarse_grid=True,
+        )
+        outputs["aligned_png"] = aligned_png
+
+    if misaligned_sample is not None:
+        misaligned_path, misaligned_missed, misaligned_cov = misaligned_sample
+        misaligned_png = output_dir / "e3_stc_misaligned.png"
+        draw_missed(
+            misaligned_grid,
+            misaligned_path,
+            misaligned_missed,
+            misaligned_png,
+            title=f"STC misaligned 16x16 (coverage={misaligned_cov * 100:.1f}%, missed={len(misaligned_missed)})",
+            show_coarse_grid=True,
+        )
+        outputs["misaligned_png"] = misaligned_png
 
     curves_png = output_dir / "e3_stc_loss_curves.png"
     _draw_loss_curves(rows, curves_png)
+    outputs["curves_png"] = curves_png
 
-    return {
-        "runs_csv": runs_csv,
-        "missed_csv": missed_csv,
-        "aligned_png": aligned_png,
-        "misaligned_png": misaligned_png,
-        "curves_png": curves_png,
-    }
+    return outputs
 
 
 def main() -> None:

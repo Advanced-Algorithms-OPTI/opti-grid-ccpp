@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from experiments import e4a_tree
 from experiments.e4a_tree import PRIMARY_METRICS, RUN_COLUMNS, STRATEGIES, density_family, run_e4a
 from src.algos import stc
 
@@ -74,3 +75,107 @@ def test_prim_random_uses_instance_seed():
     p3 = stc.plan(grid, (0, 0), seed=8, tree="prim_random")
     assert p1 == p2
     assert p1 != p3
+
+
+def test_e4a_fractional_densities_have_distinct_family_keys(tmp_path: Path):
+    outputs = run_e4a(tmp_path, densities=[0.101, 0.104], seeds=[0, 1], side=32)
+
+    with outputs["runs_csv"].open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    assert len({r["family"] for r in rows}) == 2
+
+    with outputs["pairwise_csv"].open(newline="", encoding="utf-8") as handle:
+        pairwise_rows = list(csv.DictReader(handle))
+    assert len(pairwise_rows) == 24
+    assert all(r["n_paired"] == "2" for r in pairwise_rows)
+
+
+def test_e4a_continues_when_instance_has_no_free_cell(tmp_path: Path):
+    outputs = run_e4a(tmp_path, side=2, densities=[0.9], seeds=[0, 1])
+
+    with outputs["runs_csv"].open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+
+    assert len(rows) == 8
+    expected_order = [(strategy, str(seed)) for strategy in STRATEGIES for seed in (0, 1)]
+    assert [(r["algo"], r["seed"]) for r in rows] == expected_order
+
+    seed0_rows = [r for r in rows if r["seed"] == "0"]
+    seed1_rows = [r for r in rows if r["seed"] == "1"]
+    assert len(seed0_rows) == 4
+    assert all(r["error"] != "" and r["valid"] == "" and r["coverage"] == "" for r in seed0_rows)
+    assert len(seed1_rows) == 4
+    assert all(r["error"] == "" and r["valid"] == "true" for r in seed1_rows)
+
+    with outputs["summary_csv"].open(newline="", encoding="utf-8") as handle:
+        summary_rows = list(csv.DictReader(handle))
+    assert all(r["n_error"] == "1" for r in summary_rows)
+
+    with outputs["pairwise_csv"].open(newline="", encoding="utf-8") as handle:
+        pairwise_rows = list(csv.DictReader(handle))
+    assert all(r["n_paired"] == "1" for r in pairwise_rows)
+
+
+@pytest.mark.parametrize("eval_fails", [False, True])
+def test_e4a_runtime_excludes_grid_copy_and_evaluator(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, eval_fails: bool
+):
+    clock = [0.0]
+
+    def fake_perf_counter() -> float:
+        return clock[0]
+
+    class TimedGrid:
+        def __init__(self, arr: np.ndarray) -> None:
+            self._arr = arr
+
+        def copy(self) -> np.ndarray:
+            clock[0] += 5.0
+            return self._arr.copy()
+
+        def __getattr__(self, name: str):
+            return getattr(self._arr, name)
+
+    real_plan = stc.plan
+    real_eval = e4a_tree.evaluate
+
+    def fake_random_obstacles(h: int, w: int, density: float, seed: int):
+        return TimedGrid(np.ones((h, w), dtype=bool))
+
+    def fake_sample_start(grid, seed: int):
+        return (0, 0)
+
+    def fake_in_coarse(grid, start):
+        return True
+
+    def fake_plan(grid, start, seed: int, tree: str, counters=None):
+        clock[0] += 2.0
+        return real_plan(grid, start, seed=seed, tree=tree, counters=counters)
+
+    def fake_eval(grid, start, path):
+        clock[0] += 3.0
+        if eval_fails:
+            raise RuntimeError("boom in eval")
+        return real_eval(grid._arr, start, path)
+
+    monkeypatch.setattr(e4a_tree.time, "perf_counter", fake_perf_counter)
+    monkeypatch.setattr(e4a_tree, "random_obstacles", fake_random_obstacles)
+    monkeypatch.setattr(e4a_tree, "sample_start", fake_sample_start)
+    monkeypatch.setattr(e4a_tree, "start_in_free_coarse", fake_in_coarse)
+    monkeypatch.setattr(e4a_tree.stc, "plan", fake_plan)
+    monkeypatch.setattr(e4a_tree, "evaluate", fake_eval)
+
+    outputs = run_e4a(tmp_path, side=4, densities=[0.0], seeds=[0])
+
+    with outputs["runs_csv"].open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+
+    assert len(rows) == 4
+    for row in rows:
+        assert float(row["runtime_s"]) == pytest.approx(2.0)
+        if eval_fails:
+            assert "RuntimeError: boom in eval" in row["error"]
+            assert row["valid"] == ""
+        else:
+            assert row["error"] == ""
+            assert row["valid"] == "true"

@@ -66,6 +66,8 @@ RUN_COLUMNS: tuple[str, ...] = (
 def density_family(density: float, side: int) -> str:
     """Encode obstacle density and grid size in ``family`` so groups stay distinct."""
     pct = int(round(density * 100))
+    if density != pct / 100:
+        return f"random_density{density!r}_{side}"
     return f"random_d{pct:02d}_{side}"
 
 
@@ -110,24 +112,36 @@ def run_e4a(
         # Pre-generate identical (grid, start) instances for all 4 strategies.
         instances = []
         for seed in seeds:
-            grid = random_obstacles(side, side, density=density, seed=int(seed))
-            start = sample_start(grid, seed=int(seed))
-            in_coarse = bool(start_in_free_coarse(grid, start))
-            instances.append((int(seed), grid, start, in_coarse))
+            seed_int = int(seed)
+            try:
+                grid = random_obstacles(side, side, density=density, seed=seed_int)
+                start = sample_start(grid, seed=seed_int)
+                in_coarse: bool | None = bool(start_in_free_coarse(grid, start))
+                instance_error = ""
+            except Exception as exc:
+                grid = None
+                start = None
+                in_coarse = None
+                instance_error = f"{type(exc).__name__}: {exc}"
+            instances.append((seed_int, grid, start, in_coarse, instance_error))
 
         for strategy in STRATEGIES:
-            for seed, grid, start, in_coarse in instances:
+            for seed, grid, start, in_coarse, instance_error in instances:
                 counters = SearchCounters()
-                started = time.perf_counter()
-                error = ""
+                runtime_s: float | None = None
+                error = instance_error
                 metrics: dict | None = None
-                try:
-                    path = stc.plan(grid.copy(), start, seed=seed, tree=strategy, counters=counters)
-                    runtime_s = time.perf_counter() - started
-                    metrics = evaluate(grid, start, path)
-                except Exception as exc:
-                    runtime_s = time.perf_counter() - started
-                    error = f"{type(exc).__name__}: {exc}"
+                if not instance_error and grid is not None and start is not None:
+                    try:
+                        plan_grid = grid.copy()
+                        started = time.perf_counter()
+                        try:
+                            path = stc.plan(plan_grid, start, seed=seed, tree=strategy, counters=counters)
+                        finally:
+                            runtime_s = time.perf_counter() - started
+                        metrics = evaluate(grid, start, path)
+                    except Exception as exc:
+                        error = f"{type(exc).__name__}: {exc}"
 
                 if metrics is None:
                     valid_str = ""
@@ -154,8 +168,8 @@ def run_e4a(
                         "family": family,
                         "resolution": str(side),
                         "seed": str(seed),
-                        "start": f"{start[0]},{start[1]}",
-                        "start_in_free_coarse": "true" if in_coarse else "false",
+                        "start": "" if start is None else f"{start[0]},{start[1]}",
+                        "start_in_free_coarse": "" if in_coarse is None else ("true" if in_coarse else "false"),
                         "valid": valid_str,
                         "coverage": cov_str,
                         "length": len_str,

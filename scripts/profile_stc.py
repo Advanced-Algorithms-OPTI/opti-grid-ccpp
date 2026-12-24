@@ -73,7 +73,7 @@ def profile_stc(
     return stats, timings
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--side", type=int, default=256, help="square grid side length (E2 uses 32, 64, 128, 256)")
     parser.add_argument(
@@ -96,7 +96,7 @@ def main() -> None:
         default=0.0,
         help="obstacle density (0.0 = open grid matching E2 e2_open)",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     stats, timings = profile_stc(
         side=args.side,
@@ -106,6 +106,9 @@ def main() -> None:
     )
 
     n_runs = len(args.seeds)
+    if "plan" not in timings or not all(name in timings for name, _ in PHASES):
+        print("Incomplete profile. No ranking available.")
+        return
     plan_cum = timings["plan"][1]
     ranked = sorted(
         (
