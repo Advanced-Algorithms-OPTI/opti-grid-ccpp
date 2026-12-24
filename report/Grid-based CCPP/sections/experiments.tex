@@ -11,10 +11,14 @@ Mỗi instance--biến thể được chạy độc lập trên cùng bản đ�
 xuất phát. Planner nhận một bản sao của bản đồ để bảo toàn đầu vào dùng cho
 đánh giá; coverage, độ dài, lượt quay và overlap được tính từ đường đi bằng
 cùng một bộ định nghĩa metric. Thời gian được đo trong một lượt lập kế hoạch
-riêng, không bao gồm sinh bản đồ. Nếu một lượt phát sinh ngoại lệ, đường đi
-không hợp lệ hoặc coverage chưa đủ, trạng thái lỗi được lưu cho lượt đó, batch
-tiếp tục các lượt còn lại và giá trị lỗi bị loại khỏi phép so sánh ghép cặp
-liên quan.
+riêng, không bao gồm sinh bản đồ. Khi một lượt phát sinh ngoại lệ hoặc đường
+đi không hợp lệ, trạng thái lỗi được lưu cho lượt đó, batch tiếp tục các lượt
+còn lại và lượt lỗi bị loại khỏi phép so sánh ghép cặp liên quan. Với STC,
+đường đi hợp lệ có coverage dưới 1 vẫn được giữ để đo mức độ phủ, do STC có
+thể bỏ các ô ở mép lẻ theo định nghĩa trong phần STC của Chương~3. Riêng
+trong E4c và thí nghiệm A* có phạt quay, BA* phải phủ hết thành phần liên
+thông chứa start; lượt BA* có coverage dưới 1 được ghi là
+\texttt{coverage\_incomplete} và loại khỏi phép so sánh.
 \textit{[Hiếu chủ trì, Ánh cung cấp pipeline thống kê.]}
 \section{Môi trường và khả năng tái lập}
 % CPU/RAM/OS/Python/thư viện, commit, lệnh chạy, cấu hình seed.

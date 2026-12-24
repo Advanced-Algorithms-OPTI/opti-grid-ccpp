@@ -69,11 +69,11 @@ Xét phiên bản quyết định của bài toán tối ưu độ dài đườn
 đường đi bắt đầu tại $s$, phủ mọi đỉnh của đồ thị lưới và có độ dài không quá
 $N-1$ hay không? Một đường đi phủ $N$ đỉnh với không quá $N-1$ bước phải thăm
 mỗi đỉnh đúng một lần, nên chính là đường Hamilton bắt đầu tại $s$. Ngược lại,
-một đường Hamilton bắt đầu tại $s$ cho đường phủ độ dài $N-1$. Vì bài toán
-Hamilton path trên đồ thị lưới tổng quát là NP-khó, bài toán tối ưu đường phủ
-tổng quát cũng NP-khó \citep{itai1982grid}. Do đó, không thể suy ra BA* tìm
-đường phủ ngắn nhất trên mọi lưới. A* chỉ tối ưu đoạn nối tới frontier đã
-chọn, không tối ưu toàn bộ chuỗi quyết định phủ.
+một đường Hamilton bắt đầu tại $s$ cho đường phủ độ dài $N-1$. Mục~\ref{sec:ccpp-hardness}
+chứng minh bài toán phủ ngắn nhất với điểm xuất phát cố định và điểm kết thúc
+tự do là NP-khó bằng phép quy dẫn từ chu trình Hamilton trên đồ thị lưới.
+Do đó, không thể suy ra BA* tìm đường phủ ngắn nhất trên mọi lưới. A* chỉ tối
+ưu đoạn nối tới frontier đã chọn, không tối ưu toàn bộ chuỗi quyết định phủ.
 
 BA* của bài báo Viet và cộng sự là thuật toán online cho workspace chưa biết:
 robot tạo mô hình tiling khi di chuyển, đi boustrophedon đến điểm tới hạn,
@@ -165,9 +165,12 @@ $q$ được chọn từ frontier. Thuật toán dừng khi frontier rỗng.
   free/.style={fill=white}, visited/.style={fill=blue!16},
   critical/.style={circle,draw=orange!85!black,fill=orange!25,thick,minimum size=6mm},
   frontier/.style={diamond,draw=blue!75!black,fill=blue!25,thick,minimum size=5mm}]
-  % Các dải quét đã phủ ở dưới; dải trên cùng còn chưa phủ.
-  \fill[gray!10] (0,0) rectangle (8,5);
-  \foreach \y in {0,1,2} {\fill[visited] (0,\y) rectangle (8,\y+1);}
+  % Lưới đúng với ví dụ 5x8: hàng 3-4 tự do, hàng 2 cột 0-6,
+  % và ô (1,0); đảo trục hàng để hàng 4 nằm phía dưới hình.
+  \fill[gray!55] (0,0) rectangle (8,5);
+  \fill[visited] (0,0) rectangle (8,2);
+  \fill[visited] (0,2) rectangle (7,3);
+  \fill[free] (0,3) rectangle (1,4);
   \draw[step=1,gray!55,thin] (0,0) grid (8,5);
   \draw[thick] (0,0) rectangle (8,5);
   % Đường boustrophedon đến điểm tới hạn x.
@@ -181,9 +184,9 @@ $q$ được chọn từ frontier. Thuật toán dừng khi frontier rỗng.
   \node[anchor=east,blue!75!black] at (-0.12,2.5) {$q$: frontier};
   \draw[blue!75!black,line width=2pt,dashed,-{Stealth[length=3mm]}]
     (cp) -- (5.5,2.5) -- (4.5,2.5) -- (3.5,2.5) -- (2.5,2.5) -- (fp);
-  % Sau backtracking, quét lên dải chưa phủ rồi tiếp tục sang phải.
+  % Sau backtracking x=(2,6) -> q=(2,0), thăm ô tự do cuối (1,0).
   \draw[green!45!black,line width=2.2pt,-{Stealth[length=3mm]}]
-    (0.5,2.5) -- (0.5,3.5) -- (7.5,3.5);
+    (0.5,2.5) -- (0.5,3.5);
 \end{tikzpicture}
 \par\medskip
 \begin{tabular}{@{}ll@{}}
@@ -191,7 +194,7 @@ $q$ được chọn từ frontier. Thuật toán dừng khi frontier rỗng.
 \textcolor{blue!75!black}{\rule{1cm}{1.5pt}} & Đường backtracking A* \\
 \textcolor{green!45!black}{\rule{1cm}{2pt}} & Pha quét tiếp
 \end{tabular}
-\caption{Minh họa một chu kỳ BA*: quét đến điểm tới hạn, backtracking trên vùng đã thăm đến frontier, rồi tiếp tục phủ nhánh chưa thăm.}
+\caption{BA* trên lưới $5\times8$ với $s=(4,0)$: quét đến điểm tới hạn $x=(2,6)$, A* quay trong vùng đã thăm tới frontier $q=(2,0)$, rồi đi tới ô tự do cuối $(1,0)$. Đường đi hợp lệ, phủ đủ 24 ô tự do và dài 29 bước.}
 \label{fig:bastar-cycle}
 \end{figure}
 
@@ -229,11 +232,17 @@ tối đa bốn hướng, nên tốn $O(1)$ mỗi bước mới. Cập nhật fr
 tại cùng tối đa bốn láng giềng, mỗi ô có tối đa bốn láng giềng; chi phí là
 $O(1)$ mỗi lần cập nhật.
 
-Chọn frontier hiện duyệt \texttt{frontier\_order}, nên tốn $O(F)$ tại mỗi điểm tới
-hạn. Mỗi lần A* chạy trên tối đa $N$ ô và tối đa $4N$ cạnh; với heap nhị phân,
-cận trên là $O(N\log N)$ thời gian và $O(N)$ bộ nhớ phụ trợ. Việc dựng
-\texttt{visited\_grid} tốn $O(N)$ mỗi lần backtracking. Tổng thời gian có thể chặn
-bằng $O(N+kN\log N)$, ngoài chi phí ghi path; do path có thể chứa các ô lặp,
-bộ nhớ đầu ra tỷ lệ với độ dài path, tối đa thô $O(kN)$ ngoài các cấu trúc
-phụ trợ $O(N)$. Đây là cận trên theo số lần backtracking, không phải khẳng
-định runtime thực nghiệm.
+Gọi $H,W$ là chiều cao và chiều rộng lưới. Trong cấu hình Euclid mặc định,
+mỗi lần chọn frontier duyệt toàn bộ \texttt{frontier\_order}, kể cả mục đã bị
+xóa khỏi tập frontier. Mỗi ô chỉ được thêm vào danh sách tối đa một lần, nên
+danh sách có tối đa $N$ mục và mỗi lần chọn tốn $O(N)$, kể cả khi số frontier
+hiện hành $F$ nhỏ.
+
+Mỗi lần backtracking, khởi tạo \texttt{visited\_grid} tốn $O(HW)$ và đánh dấu
+các ô đã thăm tốn $O(N)$. A* chạy trên tối đa $N$ đỉnh và $4N$ cạnh; heap nhị
+phân cho thời gian $O(N\log N)$ và bộ nhớ phụ trợ $O(N)$. Tổng thời gian bị
+chặn bởi $O(N+k(HW+N\log N))$, ngoài chi phí ghi path. Pha quét vẫn có thể ghi
+tới $N$ ô ngay cả khi $k=0$; mỗi trong tối đa $k$ đoạn backtracking có độ dài
+dưới $N$. Vì vậy bộ nhớ đầu ra là $O((k+1)N)$, ngoài bộ nhớ phụ trợ
+$O(HW+N)$. Đây là cận trên theo kích thước lưới và số lần backtracking,
+không phải khẳng định runtime thực nghiệm.

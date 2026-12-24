@@ -24,10 +24,15 @@ Manhattan là cận dưới số bước còn lại. Do đó A* tối ưu theo h
 phạt quay; khi $\lambda>0$, điều đó không có nghĩa đường trả về tối ưu theo
 độ dài thuần.
 
-Khi kết hợp với chọn frontier theo độ dài A* thực, frontier vẫn được chọn
-theo số bước ngắn nhất; nếu $\lambda>0$, đường nối tới frontier đó được tìm
-lại bằng hàm mục tiêu có phạt quay. Các lượt tìm bổ sung được tính vào tổng
-số lần gọi A* và số node mở rộng.
+Khi kết hợp với chọn frontier theo độ dài A* thực, planner xếp hạng ứng viên
+theo số bước ngắn nhất. Với \texttt{turn\_penalty=None}, planner dùng lại
+đường đã tìm trong lúc chọn frontier. Khi tham số này nhận một giá trị số,
+kể cả $\lambda=0$, planner chạy thêm một lượt A* theo $J_\lambda$ tới
+frontier đã chọn. Lượt tìm bổ sung được tính vào số lần gọi A* và số node
+mở rộng. Trên lưới minh họa 24 ô tự do, các cặp
+$(\texttt{astar\_calls},\texttt{astar\_expanded})$ lần lượt là $(1,7)$,
+$(2,14)$ và $(2,14)$ với \texttt{turn\_penalty} lần lượt là
+\texttt{None}, $0$ và $0.25$.
 
 \begin{center}
 \scriptsize
