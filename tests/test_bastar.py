@@ -1,4 +1,5 @@
 import numpy as np
+from unittest.mock import patch
 
 from src.algos.bastar import plan, plan_with_stats
 from src.eval import evaluate
@@ -96,3 +97,12 @@ def test_plan_keeps_the_common_planner_signature():
     grid = np.ones((3, 3), dtype=bool)
     path = plan(grid, (0, 0), seed=123)
     _assert_valid(grid, path, (0, 0))
+
+
+def test_plan_does_not_read_profiling_clock_and_matches_profiled_path():
+    grid = np.ones((5, 7), dtype=bool)
+    with patch("src.algos.bastar.perf_counter_ns", side_effect=AssertionError("clock read")) as clock:
+        path = plan(grid, (0, 0), seed=0)
+    profiled_path, _ = plan_with_stats(grid, (0, 0), seed=0)
+    assert path == profiled_path
+    assert clock.call_count == 0
