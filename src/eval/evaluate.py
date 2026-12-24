@@ -1,5 +1,7 @@
 """Official metrics. Planners must not reimplement this."""
 
+from operator import index
+
 from src.grid.maps import DIRECTIONS, component_mask
 
 Cell = tuple[int, int]
@@ -11,8 +13,14 @@ def evaluate(grid, start: Cell, path: list[Cell]) -> dict:
 
     Keys: valid, coverage, length, turns90, turns180, overlap.
     """
-    cells = [_as_cell(cell) for cell in path]
-    origin = _as_cell(start)
+    if not isinstance(path, list):
+        raise TypeError("path must be a list of cells")
+    try:
+        cells = [_as_cell(cell) for cell in path]
+        origin = _as_cell(start)
+    except (TypeError, ValueError):
+        return {"valid": False, "coverage": None, "length": None,
+                "turns90": None, "turns180": None, "overlap": None}
     valid = _is_valid(grid, origin, cells)
     component = component_mask(grid, origin)
     component_size = int(component.sum())
@@ -74,4 +82,6 @@ def _step(left: Cell, right: Cell) -> Cell:
 
 def _as_cell(cell) -> Cell:
     row, col = cell
-    return int(row), int(col)
+    if isinstance(row, bool) or isinstance(col, bool):
+        raise TypeError("coordinates must be integers")
+    return index(row), index(col)

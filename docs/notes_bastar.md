@@ -42,5 +42,6 @@ Intelligence* 39(2), 217–235, 2013, DOI
   deletion. Khi chọn, dùng khóa `(khoảng cách Euclid, thứ tự chèn)`; vì vậy
   hòa được giải theo thứ tự thêm vào.
 - Bộ đếm `backtracks` là số lần nối thành công tới một frontier bằng A*;
-  `astar_calls` là số lần gọi A*. Hàm `plan` giữ chữ ký chung và trả path,
-  còn `plan_with_stats` trả thêm hai bộ đếm cho runner ghi log.
+  `astar_calls` là số lần gọi A*. Hàm `plan` trả path và nhận thêm
+  từ khóa tùy chọn `counters` để runner ghi hai số đếm, kể cả khi bằng 0.
+  `plan_with_stats` còn đo thời gian từng pha để dùng riêng cho profiling.

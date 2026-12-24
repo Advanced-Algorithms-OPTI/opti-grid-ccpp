@@ -4,7 +4,8 @@ Run order follows the file: each algo, then each map, then each seed.
 A timed-out or crashed planner becomes an error row; the rest of the batch
 still runs. Search counts stay blank unless the planner sets them on
 ``SearchCounters``. ``peak_memory_bytes`` is the tracemalloc peak during
-``plan``, in bytes.
+``plan``, in bytes. Repeated measurements (E1) use the worker's peak RSS
+instead to keep tracing overhead out of the median.
 """
 
 import argparse
@@ -15,6 +16,7 @@ import inspect
 import multiprocessing
 import platform
 import re
+import statistics
 import sys
 import time
 import tracemalloc
@@ -265,11 +267,11 @@ def _make_grid(spec: _MapSpec, seed: int):
     return downsample(grid, spec.resolution)
 
 
-def _run_one(algo: _Algo, instance: _Instance, timeout_s: float, env: dict[str, str]) -> dict[str, str]:
+def _run_one(algo: _Algo, instance: _Instance, timeout_s: float, env: dict[str, str], repeats: int = 1) -> dict[str, str]:
     if instance.error:
         outcome = {"timeout": False, "error": instance.error}
     else:
-        outcome = _execute(algo.entry, instance.grid.copy(), instance.start, instance.seed, timeout_s)
+        outcome = _execute(algo.entry, instance.grid, instance.start, instance.seed, timeout_s, repeats)
     if outcome.get("error"):
         print(
             f"{algo.name} {instance.family} seed={instance.seed}: {outcome['error']}",
@@ -278,23 +280,23 @@ def _run_one(algo: _Algo, instance: _Instance, timeout_s: float, env: dict[str, 
     return _as_row(algo, instance, outcome, env)
 
 
-def _execute(entry: str, grid, start: tuple[int, int], seed: int, timeout_s: float) -> dict:
+def _execute(entry: str, grid, start: tuple[int, int], seed: int, timeout_s: float, repeats: int = 1) -> dict:
     context = _process_context()
     parent, child = context.Pipe(duplex=False)
-    process = context.Process(target=_worker, args=(child, entry, grid, start, seed), daemon=True)
+    process = context.Process(target=_worker, args=(child, entry, grid, start, seed, repeats), daemon=True)
     process.start()
     child.close()
     try:
         ready = _recv(parent, _START_TIMEOUT_S)
         if ready is None:
             _stop(process)
-            return _failed("planner did not start", timeout=True, runtime_s=_START_TIMEOUT_S)
+            return _failed("planner did not start", timeout=True)
         if ready.get("phase") == "done":
             _stop(process)
             return ready
         if not parent.poll(timeout_s):
             _stop(process)
-            return _failed("timeout", timeout=True, runtime_s=timeout_s)
+            return _failed("timeout", timeout=True)
         payload = _recv(parent, 0)
         _stop(process)
         if payload is None or payload.get("phase") != "done":
@@ -305,7 +307,7 @@ def _execute(entry: str, grid, start: tuple[int, int], seed: int, timeout_s: flo
         parent.close()
 
 
-def _worker(conn, entry: str, grid, start, seed: int) -> None:
+def _worker(conn, entry: str, grid, start, seed: int, repeats: int) -> None:
     try:
         try:
             fn = load_entry(entry)
@@ -314,12 +316,28 @@ def _worker(conn, entry: str, grid, start, seed: int) -> None:
             return
         if not _send(conn, {"phase": "ready"}):
             return
-        counters = SearchCounters()
-        tracemalloc.start()
-        started = time.perf_counter()
         try:
-            path = _call_plan(fn, grid, start, seed, counters)
-            runtime = time.perf_counter() - started
+            counted = _accepts_counters(fn)
+            times = []
+            for i in range(repeats):
+                counters = SearchCounters()
+                kwargs = {"counters": counters} if counted else {}
+                working = grid.copy()
+                if repeats == 1:
+                    tracemalloc.start()
+                started = time.perf_counter()
+                path = fn(working, start, seed, **kwargs)
+                times.append(time.perf_counter() - started)
+                if i == 0:
+                    first_path = path
+                elif path != first_path:
+                    raise ValueError("planner returned different paths for identical input")
+            if repeats == 1:
+                peak = tracemalloc.get_traced_memory()[1]
+                tracemalloc.stop()
+            else:
+                peak = _peak_rss_bytes()
+            runtime = statistics.median(times)
             metrics = _plain_metrics(evaluate(grid, start, path))
             nodes, backtracks, astar_calls = _read_counters(counters)
             _send(
@@ -329,7 +347,7 @@ def _worker(conn, entry: str, grid, start, seed: int) -> None:
                     "timeout": False,
                     "error": "",
                     "runtime_s": runtime,
-                    "peak_memory_bytes": tracemalloc.get_traced_memory()[1],
+                    "peak_memory_bytes": peak,
                     "metrics": metrics,
                     "nodes": nodes,
                     "backtracks": backtracks,
@@ -337,14 +355,7 @@ def _worker(conn, entry: str, grid, start, seed: int) -> None:
                 },
             )
         except Exception as exc:
-            _send(
-                conn,
-                _failed(
-                    f"{type(exc).__name__}: {exc}",
-                    runtime_s=time.perf_counter() - started,
-                    peak_memory_bytes=tracemalloc.get_traced_memory()[1],
-                ),
-            )
+            _send(conn, _failed(f"{type(exc).__name__}: {exc}"))
         finally:
             tracemalloc.stop()
     finally:
@@ -359,10 +370,13 @@ def _send(conn, payload) -> bool:
     return True
 
 
-def _call_plan(fn, grid, start, seed: int, counters: SearchCounters):
-    if _accepts_counters(fn):
-        return fn(grid, start, seed, counters=counters)
-    return fn(grid, start, seed)
+def _peak_rss_bytes() -> int | None:
+    if sys.platform not in ("darwin", "linux"):
+        return None
+    import resource
+
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    return peak if sys.platform == "darwin" else peak * 1024
 
 
 def _accepts_counters(fn) -> bool:
@@ -421,18 +435,9 @@ def _plain_metrics(metrics: dict) -> dict:
     return plain
 
 
-def _failed(error: str, timeout: bool = False, runtime_s: float | None = None, peak_memory_bytes: int | None = None) -> dict:
-    return {
-        "phase": "done",
-        "timeout": timeout,
-        "error": error,
-        "runtime_s": runtime_s,
-        "peak_memory_bytes": peak_memory_bytes,
-        "metrics": None,
-        "nodes": None,
-        "backtracks": None,
-        "astar_calls": None,
-    }
+def _failed(error: str, timeout: bool = False) -> dict:
+    # No measurements are available. _as_row leaves all missing fields blank.
+    return {"phase": "done", "timeout": timeout, "error": error}
 
 
 def _recv(conn, timeout: float):

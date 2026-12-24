@@ -12,11 +12,18 @@ from src.runner.run import COLUMNS, run_config
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_smoke_config_logs_one_row_per_seed(tmp_path: Path):
+def test_stub_logs_one_row_per_seed(tmp_path: Path):
     first = tmp_path / "smoke.csv"
     second = tmp_path / "smoke-again.csv"
-    run_config(ROOT / "configs" / "smoke.yaml", output=first)
-    run_config(ROOT / "configs" / "smoke.yaml", output=second)
+    config = _write_config(tmp_path, """
+timeout_s: 30
+seeds: [0, 1]
+algos: [stub]
+maps:
+  - {family: random, kind: random, height: 8, width: 8, density: 0.0, resolution: 8, map_seed: 0}
+""")
+    run_config(config, output=first)
+    run_config(config, output=second)
     rows = _rows(first)
     again = _rows(second)
 
@@ -135,6 +142,7 @@ maps:
     assert blocked["valid"] == ""
     assert blocked["coverage"] == ""
     assert blocked["length"] == ""
+    assert blocked["runtime_s"] == ""
     assert blocked["nodes"] == ""
     assert blocked["peak_memory_bytes"] == ""
     assert blocked["start"] != ""
@@ -251,7 +259,7 @@ def test_cli_runs_the_smoke_config(tmp_path: Path):
     assert completed.returncode == 0, completed.stderr
     assert Path(completed.stdout.strip()) == output
     rows = _rows(output)
-    assert [row["seed"] for row in rows] == ["0", "1"]
+    assert [row["seed"] for row in rows] == ["0"] * 5
     assert {row["valid"] for row in rows} == {"true"}
 
 
@@ -278,3 +286,17 @@ def _rows(path: Path) -> list[dict[str, str]]:
         reader = csv.DictReader(handle)
         assert tuple(reader.fieldnames or ()) == COLUMNS
         return list(reader)
+
+
+def _mutate_grid(grid, start, seed):
+    grid[:] = False
+    grid[start] = True
+    return [start]
+
+
+def test_runner_scores_original_grid():
+    import numpy as np
+    from src.runner.run import _execute
+
+    outcome = _execute(f"{__name__}:_mutate_grid", np.ones((1, 2), dtype=bool), (0, 0), 0, 5)
+    assert outcome["metrics"]["coverage"] == 0.5

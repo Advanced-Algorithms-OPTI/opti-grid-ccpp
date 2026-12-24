@@ -7,6 +7,7 @@ from time import perf_counter_ns
 import numpy as np
 
 from src.algos.astar import astar
+from src.api import SearchCounters
 from src.ext.turn_astar import astar_with_turn_penalty
 
 Cell = tuple[int, int]
@@ -32,17 +33,21 @@ def plan(
     start: Cell,
     seed: int,
     *,
+    counters: SearchCounters | None = None,
     movement_order: str = "paper",
     backtracking_selection: str = "euclidean",
     astar_heuristic: str = "manhattan",
     turn_penalty: float | None = None,
 ) -> Path:
     """Return a deterministic BA* coverage path starting at ``start``."""
-    path, _ = _run(
+    path, stats = _run(
         grid, start, seed, profile=False, movement_order=movement_order,
         backtracking_selection=backtracking_selection,
         astar_heuristic=astar_heuristic, turn_penalty=turn_penalty,
     )
+    if counters is not None:
+        counters.backtracks = stats.backtracks
+        counters.astar_calls = stats.astar_calls
     return path
 
 
