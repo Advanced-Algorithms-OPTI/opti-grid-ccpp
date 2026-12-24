@@ -1,0 +1,168 @@
+{
+  "python": "3.13.2",
+  "libraries": "numpy==2.5.5;scipy==1.18.1;matplotlib==3.11.2;python-dateutil==2.9.0.post0;networkx==3.7;ortools==9.15.6755;pytest==8.4.2;PyYAML==6.0.4",
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "jobs": 6,
+  "repeats": 5,
+  "timeout_s": 90,
+  "elapsed_s": 229.7635675841011,
+  "peak_memory": "worker RSS (macOS/Linux)",
+  "algos": [
+    {
+      "name": "stc",
+      "entry": "src.algos.stc:plan"
+    },
+    {
+      "name": "wavefront",
+      "entry": "src.algos.wavefront:plan"
+    },
+    {
+      "name": "bastar",
+      "entry": "src.algos.bastar:plan"
+    },
+    {
+      "name": "boustrophedon",
+      "entry": "src.algos.baseline:boustrophedon"
+    },
+    {
+      "name": "greedy_nearest",
+      "entry": "src.algos.baseline:greedy_nearest"
+    }
+  ],
+  "maps": [
+    {
+      "family": "room-32",
+      "kind": "file",
+      "path": "data/mapf/room-32-32-4.map",
+      "resolution": 1
+    },
+    {
+      "family": "room-64",
+      "kind": "file",
+      "path": "data/mapf/room-64-64-8.map",
+      "resolution": 1
+    },
+    {
+      "family": "maze-32",
+      "kind": "file",
+      "path": "data/mapf/maze-32-32-2.map",
+      "resolution": 1
+    },
+    {
+      "family": "maze-64",
+      "kind": "file",
+      "path": "data/mapf/maze-128-128-10.map",
+      "resolution": 2
+    },
+    {
+      "family": "maze-128",
+      "kind": "file",
+      "path": "data/mapf/maze-128-128-10.map",
+      "resolution": 1
+    },
+    {
+      "family": "random10-32",
+      "kind": "random",
+      "height": 32,
+      "width": 32,
+      "density": 0.1,
+      "resolution": 1
+    },
+    {
+      "family": "random10-64",
+      "kind": "random",
+      "height": 64,
+      "width": 64,
+      "density": 0.1,
+      "resolution": 1
+    },
+    {
+      "family": "random10-128",
+      "kind": "random",
+      "height": 128,
+      "width": 128,
+      "density": 0.1,
+      "resolution": 1
+    },
+    {
+      "family": "random20-32",
+      "kind": "random",
+      "height": 32,
+      "width": 32,
+      "density": 0.2,
+      "resolution": 1
+    },
+    {
+      "family": "random20-64",
+      "kind": "random",
+      "height": 64,
+      "width": 64,
+      "density": 0.2,
+      "resolution": 1
+    },
+    {
+      "family": "random20-128",
+      "kind": "random",
+      "height": 128,
+      "width": 128,
+      "density": 0.2,
+      "resolution": 1
+    },
+    {
+      "family": "random30-32",
+      "kind": "random",
+      "height": 32,
+      "width": 32,
+      "density": 0.3,
+      "resolution": 1
+    },
+    {
+      "family": "random30-64",
+      "kind": "random",
+      "height": 64,
+      "width": 64,
+      "density": 0.3,
+      "resolution": 1
+    },
+    {
+      "family": "random30-128",
+      "kind": "random",
+      "height": 128,
+      "width": 128,
+      "density": 0.3,
+      "resolution": 1
+    }
+  ],
+  "seeds": [
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006,
+    2007,
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026,
+    2027,
+    2028,
+    2029,
+    2030
+  ]
+}
