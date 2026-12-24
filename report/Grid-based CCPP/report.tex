@@ -1,0 +1,64 @@
+% Mẫu báo cáo OPTI — Chủ đề 6: Grid-based CCPP
+% Biên dịch: xelatex report.tex, bibtex report, rồi xelatex report.tex hai lần.
+\documentclass[final]{hcmut-report}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{booktabs}
+\usepackage{array,tabularx,longtable}
+\usepackage{enumitem}
+\usepackage{xurl}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=red,linktoc=all}
+\setlength{\parskip}{6pt}
+\setlength{\parindent}{1.25cm}
+\renewcommand{\chaptername}{Chương}
+
+\coursename{Giải thuật nâng cao (CO5115)}
+\reporttype{Report}
+\title{Lập kế hoạch đường đi phủ trên lưới: STC, Wavefront và BA*}
+\advisor{PGS. TS. Lê Hồng Trang}
+\stuname{\begin{tabular}[t]{l}
+Dương Minh Hiếu -- 2670280\\
+Đỗ Nguyễn Hưng Long -- 2670323\\
+Đỗ Ngọc Ánh -- 2670253\\
+Lưu Chí Cường -- 2670811
+\end{tabular}}
+\reportplace{Thành phố Hồ Chí Minh}
+\reporttime{Tháng 12 năm 2026}
+
+\begin{document}
+% Đặt lại sau khi Babel khởi tạo caption để không bị đổi về tiếng Anh.
+\renewcommand{\chaptername}{Chương}
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\listfigurename}{Danh sách hình}
+\renewcommand{\listtablename}{Danh sách bảng}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\coverpage
+\tableofcontents
+\clearpage
+\listoffigures
+\listoftables
+\clearpage
+
+\section*{Tóm tắt}
+\addcontentsline{toc}{section}{Tóm tắt}
+% TODO: 150–250 từ: bài toán, thuật toán, benchmark, kết quả định lượng chính,
+% kết luận. Chỉ điền sau khi các thí nghiệm E1–E6 hoàn tất.
+\textit{[Viết tóm tắt tại đây.]}
+
+% Trình tự từ tổng quan đến chi tiết: lý thuyết trước, thực nghiệm sau.
+\input{sections/long.tex}
+\input{sections/hieu.tex}
+\input{sections/algorithms.tex}
+\input{sections/experiments.tex}
+\input{sections/results_hieu.tex}
+\input{sections/results_anh.tex}
+\input{sections/results_long.tex}
+\input{sections/results_cuong.tex}
+\input{sections/extensions.tex}
+\input{sections/conclusion.tex}
+\renewcommand{\bibsection}{\chapter{Tài liệu tham khảo}}
+\bibliographystyle{unsrtnat}
+\bibliography{ccpp}
+\end{document}

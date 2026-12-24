@@ -7,6 +7,7 @@ from time import perf_counter_ns
 import numpy as np
 
 from src.algos.astar import astar
+from src.ext.turn_astar import astar_with_turn_penalty
 
 Cell = tuple[int, int]
 Path = list[Cell]
@@ -27,30 +28,45 @@ class BastarStats:
 
 
 def plan(
-    grid: np.ndarray, start: Cell, seed: int, *, movement_order: str = "paper",
-    backtracking_selection: str = "euclidean", astar_heuristic: str = "manhattan",
+    grid: np.ndarray,
+    start: Cell,
+    seed: int,
+    *,
+    movement_order: str = "paper",
+    backtracking_selection: str = "euclidean",
+    astar_heuristic: str = "manhattan",
+    turn_penalty: float | None = None,
 ) -> Path:
     """Return a deterministic BA* coverage path starting at ``start``."""
     path, _ = _run(
         grid, start, seed, profile=False, movement_order=movement_order,
-        backtracking_selection=backtracking_selection, astar_heuristic=astar_heuristic,
+        backtracking_selection=backtracking_selection,
+        astar_heuristic=astar_heuristic, turn_penalty=turn_penalty,
     )
     return path
 
 
 def plan_with_stats(
-    grid: np.ndarray, start: Cell, seed: int, *, movement_order: str = "paper",
-    backtracking_selection: str = "euclidean", astar_heuristic: str = "manhattan",
+    grid: np.ndarray,
+    start: Cell,
+    seed: int,
+    *,
+    movement_order: str = "paper",
+    backtracking_selection: str = "euclidean",
+    astar_heuristic: str = "manhattan",
+    turn_penalty: float | None = None,
 ) -> tuple[Path, BastarStats]:
     """Return a BA* path and its backtracking/A* counters.
 
     ``seed`` is accepted for the common planner interface; BA* itself is
     deterministic and does not use randomness. Phase timing is enabled here,
-    but disabled by :func:`plan` to avoid profiling overhead in normal runs.
+    but not in :func:`plan`, so ordinary runtime measurements avoid profiling
+    clock overhead.
     """
     return _run(
         grid, start, seed, profile=True, movement_order=movement_order,
-        backtracking_selection=backtracking_selection, astar_heuristic=astar_heuristic,
+        backtracking_selection=backtracking_selection,
+        astar_heuristic=astar_heuristic, turn_penalty=turn_penalty,
     )
 
 
@@ -63,8 +79,9 @@ def _run(
     movement_order: str,
     backtracking_selection: str,
     astar_heuristic: str,
+    turn_penalty: float | None,
 ) -> tuple[Path, BastarStats]:
-    """Shared implementation; clock reads occur only in profiled runs."""
+    """Shared planner implementation; only instrumented calls read the clock."""
     del seed
     if movement_order not in {"paper", "right_before_left"}:
         raise ValueError("movement_order must be 'paper' or 'right_before_left'")
@@ -72,6 +89,8 @@ def _run(
         raise ValueError("backtracking_selection must be 'euclidean' or 'astar_path_length'")
     if astar_heuristic not in {"manhattan", "zero"}:
         raise ValueError("astar_heuristic must be 'manhattan' or 'zero'")
+    if turn_penalty is not None and (not np.isfinite(turn_penalty) or turn_penalty < 0):
+        raise ValueError("turn_penalty phải là số hữu hạn không âm")
     array = np.asarray(grid, dtype=bool)
     if array.ndim != 2:
         raise ValueError("grid must be a 2-D array")
@@ -131,13 +150,17 @@ def _run(
             target = _choose_frontier(current, frontier, frontier_order)
             candidate_path = None
         else:
-            target, candidate_path, calls, expanded, selection_ns = _choose_by_astar_path(
+            target, candidate_path, calls, expanded_total, selection_ns = _choose_by_astar_path(
                 visited, array.shape, current, frontier, frontier_order, astar_heuristic, profile
             )
             astar_calls += calls
-            astar_expanded += expanded
+            astar_expanded += expanded_total
             if profile:
                 astar_ns += selection_ns
+            # The selection criterion stays path length; a penalized route to
+            # the selected target must be planned separately.
+            if turn_penalty is not None:
+                candidate_path = None
         if target is None:
             break
 
@@ -147,7 +170,22 @@ def _run(
             for row, col in visited:
                 visited_grid[row, col] = True
             before = perf_counter_ns() if profile else 0
-            backtrack_path, expanded = astar(visited_grid, current, target, heuristic=astar_heuristic)
+            if turn_penalty is None:
+                backtrack_path, expanded = astar(
+                    visited_grid, current, target, heuristic=astar_heuristic
+                )
+            else:
+                backtrack_path, expanded = astar_with_turn_penalty(
+                    visited_grid,
+                    current,
+                    target,
+                    turn_penalty,
+                    previous_direction=(
+                        (path[-1][0] - path[-2][0], path[-1][1] - path[-2][1])
+                        if len(path) > 1 else None
+                    ),
+                    heuristic=astar_heuristic,
+                )
             if profile:
                 astar_ns += perf_counter_ns() - before
             astar_expanded += expanded
@@ -176,10 +214,17 @@ def _run(
 
 
 def _sweep_step(
-    grid: np.ndarray, visited: set[Cell], current: Cell, direction: Cell,
-    movement_order: str = "paper"
+    grid: np.ndarray,
+    visited: set[Cell],
+    current: Cell,
+    direction: Cell,
+    movement_order: str = "paper",
 ) -> tuple[Cell, Cell] | None:
-    lateral = [_left(direction), _right(direction)] if movement_order == "paper" else [_right(direction), _left(direction)]
+    lateral = (
+        [_left(direction), _right(direction)]
+        if movement_order == "paper"
+        else [_right(direction), _left(direction)]
+    )
     candidates = [direction, *lateral, _reverse(direction)]
     for index, delta in enumerate(candidates):
         candidate = current[0] + delta[0], current[1] + delta[1]
