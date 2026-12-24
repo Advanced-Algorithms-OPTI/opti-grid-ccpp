@@ -11,8 +11,8 @@ mobile robot», ICAR. Điểm nào paper repo khác thì sửa ở đây trướ
   không tới được giữ −1. Không cập nhật lại trường trong lúc đi.
 - **Vòng phủ.** Đánh dấu ô hiện tại đã thăm. Trong các láng giềng 4 hướng chưa thăm, chọn
   ô có nhãn tốt nhất theo `direction`.
-  - `high` (mặc định): chọn nhãn **cao nhất**, tức đi ra xa `goal` trước, `goal` được
-    phủ sau cùng. Đây là cách đọc của Zelinsky: `goal` ở cuối đường.
+  - `high` (mặc định): chọn láng giềng chưa thăm có nhãn **cao nhất**. Quy tắc cục bộ này
+    không đảm bảo `goal` được thăm sau cùng.
   - `low`: chọn nhãn thấp nhất, tức tiến dần về `goal`. Có để làm ablation.
 - **Goal.** `farthest` (mặc định): ô tự do xa `start` nhất theo BFS; nếu nhiều ô bằng nhau
   thì lấy ô đầu tiên theo thứ tự hàng rồi cột. `start`: lấy chính ô start.

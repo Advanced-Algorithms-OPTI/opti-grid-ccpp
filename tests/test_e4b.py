@@ -1,5 +1,6 @@
 import csv
 
+import numpy as np
 import pytest
 import yaml
 
@@ -121,3 +122,61 @@ def test_variant_csv_has_the_declared_columns(tmp_path, rows):
     e4b.write_csv(tmp_path / "v.csv", e4b.VARIANT_COLUMNS, e4b.variant_tests(rows))
     with (tmp_path / "v.csv").open() as handle:
         assert next(csv.reader(handle)) == list(e4b.VARIANT_COLUMNS)
+
+
+class _SlowCopyGrid(np.ndarray):
+    """A grid whose ``copy`` costs 2 s on the fake clock, to show it is not timed."""
+
+    clock = None
+
+    def copy(self, order="C"):
+        self.clock[0] += 2.0
+        return np.asarray(self).copy(order)
+
+
+def test_b_metrics_report_right_angle_turns_only():
+    base = {"family": "f", "output": 64, "tie_break": "fixed", "goal": "start", "policy": "B", "valid": True,
+            "coverage": 1.0, "overlap": 0.0, "length": 9, "k": 0, "turns90": 3}
+    rows = [{**base, "seed": s, "tie_break": tie, "turns180": extra, "turns": 3 + extra}
+            for s in (1, 2, 3) for tie, extra in (("fixed", 0), ("keep_heading", 5))]
+    row = next(r for r in e4b.variant_tests(rows) if (r["level_a"], r["level_b"], r["metric"], r["fixed_other"])
+               == ("fixed", "keep_heading", "turns90", "goal=start"))
+    assert row["median_diff_a_minus_b"] == 0
+
+
+def test_equal_count_differences_stay_tied_after_float_division():
+    cells = 666
+    a_len, b_len = [700, 711, 722, 690, 705, 733], [697, 714, 719, 694, 700, 739]
+    base = {"valid": True, "coverage": 1.0, "turns": 0, "turns90": 0, "k": 0}
+    pairs = [({**base, "length": x, "overlap": (x - cells + 1) / cells},
+              {**base, "length": y, "overlap": (y - cells + 1) / cells}) for x, y in zip(a_len, b_len)]
+    overlap, length = e4b._test_metric(pairs, "overlap"), e4b._test_metric(pairs, "length")
+    assert (overlap["statistic"], overlap["p_value"]) == (length["statistic"], length["p_value"])
+
+
+def test_a_seed_without_a_free_cell_gives_error_rows_and_the_batch_goes_on(tmp_path):
+    path = tmp_path / "dense.yaml"
+    path.write_text(yaml.safe_dump({
+        "version": 1,
+        "seeds": {"tuning": list(range(1, 11)), "report": list(range(2001, 2031))},
+        "outputs": [32, 64, 128],
+        "families": [{"name": "dense", "kind": "random", "density": 0.999}],
+    }), encoding="utf-8")
+    result = e4b.run_all(benchmarks.load(path), "report", outputs=[32], max_seeds=5)
+    assert len(result) == 60
+    assert [r["seed"] for r in result[::12]] == [2001, 2002, 2003, 2004, 2005]
+    assert sum(1 for r in result if r.get("error")) == 36
+
+
+def test_runtime_does_not_include_copying_the_grid(monkeypatch):
+    clock = [0.0]
+    monkeypatch.setattr(e4b.time, "perf_counter", lambda: clock[0])
+    grid = np.ones((3, 3), dtype=bool).view(_SlowCopyGrid)
+    grid.clock = clock
+    instance = benchmarks.Instance("f", 3, 1, grid, (0, 0))
+    assert e4b._run_once(instance, "fixed", "start", "B")["runtime_s"] == 0.0
+
+
+def test_csv_floats_read_back_exactly():
+    assert float(e4b._cell(17 / 666)) == 17 / 666
+    assert float(e4b._cell(0.0)) == 0.0 and e4b._cell(None) == ""

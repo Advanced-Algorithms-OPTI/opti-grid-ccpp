@@ -10,7 +10,7 @@ Hướng cố định \texttt{high}. Mỗi lượt đo bằng \texttt{evaluate} 
 ta ghép cặp A với B theo instance và chạy Wilcoxon signed-rank, điều chỉnh Holm trên toàn bộ $420$ phép thử.
 
 \textbf{Chính sách A so với B.} Cả $420$ phép thử đạt $p_{\mathrm{Holm}}<0{,}05$, nhưng kết quả này gần như hiển nhiên: B luôn phủ $100\%$
-(coverage nhỏ nhất qua mọi lượt B là $1{,}0$) còn A phủ trung vị từ $0{,}1\%$ đến $4\%$ ở mọi cấu hình. Vì A dừng ở lần kẹt đầu, overlap của A bằng $0$ và
+(coverage nhỏ nhất qua mọi lượt B là $1{,}0$) còn A phủ trung vị từ $0{,}075\%$ đến $6{,}081\%$ trên các tổ hợp. Vì A dừng ở lần kẹt đầu, overlap của A bằng $0$ và
 số lần quay nhỏ chỉ vì đường đi ngắn; so overlap hay độ dài giữa A và B mà không kèm coverage là so sánh sai. Ta kết luận sạch được một điều:
 \emph{thoát kẹt là điều kiện cần để Wavefront dùng được}, đúng với phản ví dụ ở mục~\ref{sec:wavefront-proof}.
 
@@ -18,10 +18,10 @@ số lần quay nhỏ chỉ vì đường đi ngắn; so overlap hay độ dài 
 nơi mọi lượt đều phủ đủ. Mỗi so sánh là Wilcoxon signed-rank ghép cặp theo instance, hiệu chỉnh Holm trên toàn bộ $504$ phép thử (14 cấu hình, hai mức đích hoặc ba mức tie-break giữ cố định, bốn chỉ số).
 Bảng~\ref{tab:e4b-variants} đếm số cấu hình (trên $28$ cho tie-break, $42$ cho đích) có $p_{\mathrm{Holm}}<0{,}05$ và biến thể nào tốt hơn.
 \begin{itemize}[noitemsep]
-\item \texttt{random} là lựa chọn kém nhất: so với \texttt{fixed}, overlap cao hơn ở $25/28$ cấu hình và số lần rẽ $90^\circ$ nhiều hơn ở $27/28$.
-\item \texttt{keep\_heading} đổi overlap lấy số lần rẽ: so với \texttt{fixed}, ít lần rẽ hơn ở $22/28$ cấu hình nhưng overlap \emph{cao hơn} ở $21/28$. Chỉ $4/28$ cấu hình cho overlap thấp hơn, trong đó có room cạnh 64 ($0{,}172$ so với $0{,}221$).
+\item \texttt{random} là lựa chọn kém nhất: so với \texttt{fixed}, overlap cao hơn ở $25/28$ cấu hình và số lần rẽ $90^\circ$ nhiều hơn ở $26/28$.
+\item \texttt{keep\_heading} đổi overlap lấy số lần rẽ: so với \texttt{fixed}, ít lần rẽ hơn ở $21/28$ cấu hình nhưng overlap \emph{cao hơn} ở $21/28$. Chỉ $4/28$ cấu hình cho overlap thấp hơn, trong đó có room cạnh 64 ($0{,}172$ so với $0{,}221$).
       Nên chọn theo mục tiêu: ít rẽ thì \texttt{keep\_heading}, ít lặp ô thì \texttt{fixed}.
-\item Đích không đáng kể: \texttt{farthest} so với \texttt{start} không khác biệt về overlap ở $37/42$ phép thử và về số lần rẽ ở $33/42$. Phần ít ỏi còn lại không đủ cơ sở để ưu tiên một đích.
+\item Đích không đáng kể: \texttt{farthest} so với \texttt{start} không khác biệt về overlap ở $37/42$ phép thử và về số lần rẽ ở $35/42$. Phần ít ỏi còn lại không đủ cơ sở để ưu tiên một đích.
 \end{itemize}
 Các kết luận này theo trung vị trên $30$ seed mỗi cấu hình; vì mỗi so sánh dùng 14 cấu hình, nên đếm cấu hình đạt ngưỡng là mô tả, không phải một kiểm định gộp.
 
@@ -35,13 +35,13 @@ Các kết luận này theo trung vị trên $30$ seed mỗi cấu hình; vì m�
 So sánh (trái so với phải) & Chỉ số & trái tốt hơn & phải tốt hơn & không khác biệt \\
 \midrule
 fixed so với random & overlap & 25 & 0 & 3 \\
-fixed so với random & rẽ $90^\circ$ & 27 & 0 & 1 \\
+fixed so với random & rẽ $90^\circ$ & 26 & 0 & 2 \\
 fixed so với keep\_heading & overlap & 21 & 4 & 3 \\
-fixed so với keep\_heading & rẽ $90^\circ$ & 1 & 22 & 5 \\
+fixed so với keep\_heading & rẽ $90^\circ$ & 0 & 21 & 7 \\
 keep\_heading so với random & overlap & 7 & 10 & 11 \\
 keep\_heading so với random & rẽ $90^\circ$ & 28 & 0 & 0 \\
 farthest so với start & overlap & 5 & 0 & 37 \\
-farthest so với start & rẽ $90^\circ$ & 0 & 9 & 33 \\
+farthest so với start & rẽ $90^\circ$ & 0 & 7 & 35 \\
 \bottomrule
 \end{tabular}
 \end{table}

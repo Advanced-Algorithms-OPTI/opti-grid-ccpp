@@ -47,8 +47,9 @@ def wavefront(
     """Run Wavefront and report the path with its search statistics.
 
     Defaults: ``goal="farthest"`` (free cell farthest from ``start``; ``"start"``
-    uses the start cell), ``direction="high"`` (walk to the highest label, so the
-    goal is covered last; ``"low"`` walks towards the goal), ``tie_break="fixed"``
+    uses the start cell), ``direction="high"`` (step to the unvisited neighbour with
+    the highest label; a local rule, so the goal is not necessarily covered last;
+    ``"low"`` walks towards the goal), ``tie_break="fixed"``
     (N, E, S, W; ``"keep_heading"`` and ``"random"`` with ``seed`` also exist),
     ``policy="B"`` (leave a dead end by BFS; ``"A"`` stops there).
     """

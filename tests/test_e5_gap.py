@@ -63,3 +63,33 @@ def test_summary_and_comparison_use_only_fully_covered_exact_instances():
 
 def test_holm_scales_the_smallest_p_value_by_the_number_of_tests():
     assert e5_gap.holm([0.01, None, 0.04, 0.03]) == pytest.approx([0.03, None, 0.06, 0.06])
+
+
+def _mutate(grid, start, seed):
+    grid[0, 1] = False
+    return [start]
+
+
+def _not_a_path(grid, start, seed):
+    return None
+
+
+def _two_cells(monkeypatch, first):
+    monkeypatch.setattr(e5_gap, "PLANNERS", {"first": first, "greedy_nearest": e5_gap.baseline.greedy_nearest})
+    return e5_gap.run_instance(e5_gap.Instance("pair", 1, 2, 0.0, 0), 30.0)
+
+
+def test_a_planner_that_edits_its_grid_is_scored_on_the_original_map(monkeypatch):
+    bad, good = _two_cells(monkeypatch, _mutate)
+    assert bad["coverage"] == 0.5 and bad["covered_cells"] == 1 and "gap" not in bad
+    assert good["coverage"] == 1.0 and good["gap"] == 0
+
+
+def test_a_path_that_cannot_be_evaluated_only_fails_its_own_row(monkeypatch):
+    bad, good = _two_cells(monkeypatch, _not_a_path)
+    assert bad["error"].startswith("TypeError") and "gap" not in bad and "coverage" not in bad
+    assert good["coverage"] == 1.0 and good["gap"] == 0
+
+
+def test_csv_floats_read_back_exactly():
+    assert float(e5_gap._cell(17 / 666)) == 17 / 666

@@ -171,3 +171,10 @@ def test_unknown_option_is_rejected(options):
 def test_start_must_be_a_free_cell_inside_the_grid(start):
     with pytest.raises(ValueError):
         plan(COMB, start, 0)
+
+
+def test_high_direction_does_not_promise_that_the_goal_is_covered_last():
+    grid = make_grid("..", "..")
+    path = plan(grid, (0, 0), 0)
+    assert evaluate(grid, (0, 0), path)["coverage"] == 1.0
+    assert path[2] == (1, 1) and path[-1] == (1, 0)

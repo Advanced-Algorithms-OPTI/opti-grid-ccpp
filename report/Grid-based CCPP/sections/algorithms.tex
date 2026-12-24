@@ -11,8 +11,8 @@ và $N=|C_s|$. Thuật toán chọn một ô đích $g\in C_s$, chạy một l�
 \begin{itemize}[noitemsep]
 \item \textbf{Đích.} \texttt{farthest}: ô xa $s$ nhất theo BFS (hòa thì lấy ô đầu theo thứ tự hàng rồi cột).
       \texttt{start}: $g=s$.
-\item \textbf{Hướng.} \texttt{high} (mặc định) chọn láng giềng chưa thăm có nhãn \emph{cao nhất}, tức đi ra xa $g$ và
-      phủ $g$ sau cùng. \texttt{low} chọn nhãn thấp nhất.
+\item \textbf{Hướng.} \texttt{high} (mặc định) chọn láng giềng chưa thăm có nhãn \emph{cao nhất}.
+      Quy tắc cục bộ này không đảm bảo $g$ được thăm sau cùng. \texttt{low} chọn nhãn thấp nhất.
 \item \textbf{Tie-break.} Khi nhiều láng giềng cùng nhãn: \texttt{fixed} theo thứ tự Bắc, Đông, Nam, Tây;
       \texttt{keep\_heading} ưu tiên giữ hướng bước trước; \texttt{random} chọn đều theo $seed$.
 \item \textbf{Thoát kẹt.} Kẹt là khi mọi láng giềng đã thăm nhưng $C_s$ vẫn còn ô chưa thăm. Chính sách A dừng. Chính sách B
@@ -58,7 +58,7 @@ tìm được một đường Hamilton của $C_s$ bắt đầu ở $s$, điều
 đạt tổng quát bằng luật cục bộ. \emph{Phản ví dụ nhỏ nhất:} hành lang một hàng ba ô $(0,0),(0,1),(0,2)$ với $s=(0,1)$. Hai đầu là
 ngõ cụt cạnh $s$, mà đường đơn từ $s$ chỉ thăm được một đầu. Với \texttt{farthest} và \texttt{high}, $P=((0,1),(0,2))$ và coverage bằng $2/3$.
 Chính sách B đi $(0,1),(0,2),(0,1),(0,0)$, phủ đủ với $L=3$. Kết quả này không đổi theo $seed$, tie-break hay đích, vì mọi đường đơn từ $s$ đều bỏ một đầu.
-Trên bản đồ thật, A phủ trung vị chỉ từ 0,1\% đến 4\% thành phần (Chương~\ref{chap:long-results}).
+Trên bản đồ thật, A phủ trung vị chỉ từ 0,075\% đến 6,081\% thành phần (Chương~\ref{chap:long-results}).
 
 \subsection{Độ phức tạp}
 BFS khởi tạo là $O(N)$ về thời gian và bộ nhớ (trường nhãn). Mỗi bước gradient xét tối đa bốn láng giềng, tổng $O(N)$.

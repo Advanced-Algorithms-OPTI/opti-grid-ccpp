@@ -105,10 +105,10 @@ def run_instance(instance: Instance, timeout_s: float) -> list[dict]:
 
 def _measure(planner, grid, start, seed: int, cells: int, exact) -> dict:
     try:
-        path = planner(grid, start, seed)
+        path = planner(grid.copy(), start, seed)
+        metrics = evaluate(grid, start, path)
     except Exception as exc:  # one failing planner must not stop the batch
         return {"error": f"{type(exc).__name__}: {exc}"}
-    metrics = evaluate(grid, start, path)
     out = {"valid": metrics["valid"]}
     if not metrics["valid"]:
         return out
@@ -198,7 +198,7 @@ def _cell(value) -> str:
     if isinstance(value, (bool, np.bool_)):
         return "true" if value else "false"
     if isinstance(value, float):
-        return f"{value:.6g}"
+        return format(value, ".17g")
     return str(value)
 
 

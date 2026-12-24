@@ -18,7 +18,7 @@ whole table. (Switch to ``src.stats`` once that pipeline is merged.)
 
 The third CSV compares variants inside policy B only, where every run covers the
 whole component: tie-break against tie-break (goal fixed) and goal against goal
-(tie-break fixed), on overlap, turns, length and k. Same pairing and one Holm
+(tie-break fixed), on overlap, 90-degree turns, length and k. Same pairing and one Holm
 correction over that table. A vs B says little because A stops at the first stuck
 cell; these tests are the ones that rank the variants.
 """
@@ -42,7 +42,9 @@ TIE_BREAKS = ("fixed", "keep_heading", "random")
 GOALS = ("start", "farthest")
 POLICIES = ("A", "B")
 METRICS = ("coverage", "overlap", "turns", "length", "k")
-B_METRICS = ("overlap", "turns", "length", "k")
+# Ratios such as overlap differ by float noise where the underlying counts tie.
+RANK_DECIMALS = 12
+B_METRICS = ("overlap", "turns90", "length", "k")
 VARIANT_COLUMNS = (
     "family", "output", "factor", "level_a", "level_b", "fixed_other", "metric", "n_pairs", "n_invalid",
     "n_error", "median_a", "median_b", "median_diff_a_minus_b", "statistic", "p_value", "p_holm",
@@ -65,9 +67,20 @@ def run_all(bench: benchmarks.Benchmarks, split: str, outputs=None, max_seeds=No
         if outputs is not None and output not in outputs:
             continue
         for seed in seeds:
-            instance = benchmarks.make_instance(family, output, seed)
-            rows += [_run_once(instance, *combo) for combo in product(TIE_BREAKS, GOALS, POLICIES)]
+            rows += _run_seed(family, output, seed)
     return rows
+
+
+def _run_seed(family, output: int, seed: int) -> list[dict]:
+    combos = list(product(TIE_BREAKS, GOALS, POLICIES))
+    try:
+        instance = benchmarks.make_instance(family, output, seed)
+    except (ValueError, OSError) as exc:  # one unbuildable instance must not stop the batch
+        error = f"{type(exc).__name__}: {exc}"
+        return [{"family": family.name, "output": output, "seed": seed, "start": "",
+                 "tie_break": tie, "goal": goal, "policy": policy, "error": error}
+                for tie, goal, policy in combos]
+    return [_run_once(instance, *combo) for combo in combos]
 
 
 def _run_once(instance, tie_break: str, goal: str, policy: str) -> dict:
@@ -75,8 +88,9 @@ def _run_once(instance, tie_break: str, goal: str, policy: str) -> dict:
            "start": f"{instance.start[0]}:{instance.start[1]}",
            "tie_break": tie_break, "goal": goal, "policy": policy}
     try:
+        grid = instance.grid.copy()
         started = time.perf_counter()
-        result = wavefront(instance.grid.copy(), instance.start, instance.seed,
+        result = wavefront(grid, instance.start, instance.seed,
                            tie_break=tie_break, goal=goal, policy=policy)
         runtime = time.perf_counter() - started
         metrics = evaluate(instance.grid, instance.start, result.path)
@@ -151,8 +165,9 @@ def _test_metric(pairs, metric: str) -> dict:
         return result
     diffs = [x - y for x, y in zip(left, right)]
     result.update(median_A=median(left), median_B=median(right), median_diff_A_minus_B=median(diffs))
-    if any(d != 0 for d in diffs):
-        outcome = stats.wilcoxon(left, right, zero_method="wilcox")
+    ranked = np.round(diffs, decimals=RANK_DECIMALS)
+    if np.any(ranked != 0):
+        outcome = stats.wilcoxon(ranked, zero_method="wilcox")
         result.update(statistic=float(outcome.statistic), p_value=float(outcome.pvalue))
     return result
 
@@ -183,7 +198,7 @@ def _cell(value) -> str:
     if isinstance(value, (bool, np.bool_)):
         return "true" if value else "false"
     if isinstance(value, float):
-        return f"{value:.6g}"
+        return format(value, ".17g")
     return str(value)
 
 

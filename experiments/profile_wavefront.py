@@ -45,8 +45,9 @@ def _largest_component_instance(family, output: int, seeds):
 
 
 def _profile_once(instance, policy: str, repeat: int) -> dict:
+    grid = instance.grid.copy()
     started = time.perf_counter()
-    result = wavefront(instance.grid.copy(), instance.start, instance.seed, policy=policy)
+    result = wavefront(grid, instance.start, instance.seed, policy=policy)
     total = time.perf_counter() - started
     metrics = evaluate(instance.grid, instance.start, result.path)
     cells = int(component_mask(instance.grid, instance.start).sum())

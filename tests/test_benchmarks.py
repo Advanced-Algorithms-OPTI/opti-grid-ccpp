@@ -117,3 +117,11 @@ def test_runner_rows_of_different_sizes_never_share_an_instance_key():
     loaded = benchmarks.load()
     keys = [(m["family"], m["resolution"]) for m in loaded.runner_maps()]
     assert len(keys) == len(set(keys)) == len(loaded.configs())
+
+
+def test_a_level_whose_grid_does_not_match_its_output_is_rejected():
+    family = next(f for f in benchmarks.load().families if f.name == "maze")
+    wrong = benchmarks.Family("maze", "file", levels=(benchmarks.Level(64, family.level(64).path, 1),))
+    with pytest.raises(ValueError, match=r"expected \(64, 64\), got \(128, 128\)"):
+        benchmarks.make_instance(wrong, 64, 2001)
+    assert int(benchmarks.make_instance(family, 64, 2001).grid.sum()) == 3309

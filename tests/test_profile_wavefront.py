@@ -1,3 +1,4 @@
+import numpy as np
 import yaml
 
 from experiments import benchmarks, profile_wavefront as prof
@@ -38,3 +39,20 @@ def test_summary_is_a_markdown_table_with_one_line_per_group(tmp_path):
     lines = prof.summarize(rows).splitlines()
     assert lines[0].startswith("| family") and lines[1].startswith("|---")
     assert len(lines) == 2 + 2
+
+
+class _SlowCopyGrid(np.ndarray):
+    clock = None
+
+    def copy(self, order="C"):
+        self.clock[0] += 2.0
+        return np.asarray(self).copy(order)
+
+
+def test_total_time_does_not_include_copying_the_grid(monkeypatch):
+    clock = [0.0]
+    monkeypatch.setattr(prof.time, "perf_counter", lambda: clock[0])
+    grid = np.ones((3, 3), dtype=bool).view(_SlowCopyGrid)
+    grid.clock = clock
+    instance = benchmarks.Instance("f", 3, 1, grid, (0, 0))
+    assert prof._profile_once(instance, "B", 0)["total_time_s"] == 0.0

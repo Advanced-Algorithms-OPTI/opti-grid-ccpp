@@ -122,6 +122,8 @@ def make_instance(family: Family, output: int, seed: int) -> Instance:
         grid = downsample(grid, level.factor) if level.factor > 1 else grid
     else:
         grid = random_obstacles(output, output, family.density, seed)
+    if grid.shape != (output, output):
+        raise ValueError(f"{family.name}: expected {(output, output)}, got {grid.shape}")
     return Instance(family.name, output, seed, grid, sample_start(grid, seed))
 
 
