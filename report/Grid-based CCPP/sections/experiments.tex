@@ -1,7 +1,28 @@
 \chapter{Thiết kế thực nghiệm}
 \section{Benchmark, instance và cách chọn start}
 % MovingAI/random maps, độ phân giải, seed; tách tuning và tập báo cáo.
-\textit{[Hiếu chủ trì, Long cung cấp benchmark.]}
+Bộ benchmark được khai báo trong \path{configs/benchmarks.yaml} và nạp bằng \path{experiments/benchmarks.py}. Một instance là bộ ba (họ bản đồ, cạnh lưới, seed).
+Có năm họ, mỗi họ ba hoặc hai cạnh, tổng cộng $14$ cấu hình (Bảng~\ref{tab:benchmark}).
+\begin{table}[ht]
+\centering
+\small
+\caption{Họ bản đồ và cạnh lưới. Bản đồ MAPF giữ kích thước gốc ($f=1$) trừ \texttt{maze} cạnh 64.}
+\label{tab:benchmark}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Họ & Cạnh 32 & Cạnh 64 & Cạnh 128 \\
+\midrule
+room & room-32-32-4 & room-64-64-8 & -- \\
+maze & maze-32-32-2 & maze-128-128-10, $f=2$ & maze-128-128-10 \\
+random 10\%, 20\%, 30\% & sinh theo seed & sinh theo seed & sinh theo seed \\
+\bottomrule
+\end{tabular}
+\end{table}
+Bản đồ room và maze lấy từ bộ MAPF của MovingAI. Ta không dùng bản đồ $512\times512$ hạ độ phân giải, vì luật «ô thô tự do khi mọi ô nguồn tự do» xóa các cửa rộng một ô:
+phòng bị tách thành nhiều phần rời và mỗi instance chỉ còn một phòng. Ở kích thước gốc cả bốn tệp bản đồ đều có một thành phần liên thông; \texttt{maze-128-128-10} hạ một nửa vẫn một thành phần ($3\,309$ ô).
+MovingAI không có room $128\times128$ nên \texttt{room} chỉ có hai cạnh.
+Mỗi cấu hình có $10$ seed tuning ($1001$ đến $1010$) dùng để chỉnh tham số và $30$ seed báo cáo ($2001$ đến $2030$) chỉ dùng cho số liệu cuối; hai tập rời nhau và đều ghi tường minh trong tệp cấu hình, nên cả bộ là $140$ instance tuning và $420$ instance báo cáo.
+Với bản đồ file seed chỉ đổi ô xuất phát và phần ngẫu nhiên của thuật toán; với bản đồ random mỗi seed là một bản đồ riêng.
 \section{Metric và evaluator}
 % valid, coverage, length, turns90, turns180, overlap; cùng mẫu số coverage.
 \textit{[Hiếu hoàn thiện, đối chiếu SPEC.md.]}
