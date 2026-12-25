@@ -1,0 +1,10 @@
+| family | resolution | metric | algo_a | algo_b | n_instances | n_paired | n_excluded | median_a | median_b | median_diff | statistic | p_value | p_holm | significant | rank_biserial | holm_family | holm_family_size |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| random_d00_32 | 32 | turns | stc_dfs_straight | stc_turn_opt_hill_climbing | 30 | 30 | 0 | 67 | 67 | 0 | 0 | 0.01032 | 0.01032 | true | 1 | family=random_d00_32,resolution=32\|turns | 1 |
+| random_d00_32 | 32 | coverage | stc_dfs_straight | stc_turn_opt_hill_climbing | 30 | 30 | 0 | 1 | 1 | 0 | 0 | 1 | 1 | false | 0 | family=random_d00_32,resolution=32\|coverage | 1 |
+| random_d02_32 | 32 | turns | stc_dfs_straight | stc_turn_opt_hill_climbing | 30 | 30 | 0 | 162 | 160 | 4 | 0 | 4.686e-06 | 4.686e-06 | true | 1 | family=random_d02_32,resolution=32\|turns | 1 |
+| random_d02_32 | 32 | coverage | stc_dfs_straight | stc_turn_opt_hill_climbing | 30 | 30 | 0 | 0.9393 | 0.9393 | 0 | 0 | 1 | 1 | false | 0 | family=random_d02_32,resolution=32\|coverage | 1 |
+| random_d05_32 | 32 | turns | stc_dfs_straight | stc_turn_opt_hill_climbing | 30 | 30 | 0 | 209.5 | 204.5 | 6 | 0 | 2.488e-06 | 2.488e-06 | true | 1 | family=random_d05_32,resolution=32\|turns | 1 |
+| random_d05_32 | 32 | coverage | stc_dfs_straight | stc_turn_opt_hill_climbing | 30 | 30 | 0 | 0.8538 | 0.8538 | 0 | 0 | 1 | 1 | false | 0 | family=random_d05_32,resolution=32\|coverage | 1 |
+| random_d10_32 | 32 | turns | stc_dfs_straight | stc_turn_opt_hill_climbing | 30 | 30 | 0 | 190.5 | 180.5 | 6.5 | 0 | 5.392e-06 | 5.392e-06 | true | 1 | family=random_d10_32,resolution=32\|turns | 1 |
+| random_d10_32 | 32 | coverage | stc_dfs_straight | stc_turn_opt_hill_climbing | 30 | 30 | 0 | 0.6282 | 0.6282 | 0 | 0 | 1 | 1 | false | 0 | family=random_d10_32,resolution=32\|coverage | 1 |
