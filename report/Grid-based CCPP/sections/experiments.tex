@@ -40,7 +40,31 @@ thể bỏ các ô ở mép lẻ theo định nghĩa trong phần STC của Chư
 trong E4c và thí nghiệm A* có phạt quay, BA* phải phủ hết thành phần liên
 thông chứa start; lượt BA* có coverage dưới 1 được ghi là
 \texttt{coverage\_incomplete} và loại khỏi phép so sánh.
-\textit{[Hiếu chủ trì, Ánh cung cấp pipeline thống kê.]}
+
+\textbf{Pipeline thống kê (\path{src/stats/pipeline.py}).}
+Từ tệp CSV đầu ra của runner, mỗi tổ hợp (cấu hình, thuật toán, metric) được
+tóm tắt bằng trung vị, hai tứ phân vị $Q_1, Q_3$ và khoảng tứ phân vị
+$\mathrm{IQR}=Q_3-Q_1$ tính trên các lượt hợp lệ (\texttt{valid=true}, không
+lỗi và không timeout); số lượt không hợp lệ, lỗi và timeout được thống kê
+tách biệt thay vì gộp vào dữ liệu metric.
+Khi so sánh hai thuật toán trên cùng cấu hình và metric, pipeline ghép cặp
+nghiêm ngặt 1--1 theo khóa instance \texttt{(family, resolution, seed)} đồng
+thời kiểm tra trùng khớp ô xuất phát \texttt{start}; bất kỳ instance nào thiếu
+giá trị hoặc không hợp lệ ở ít nhất một phía đều bị loại khỏi cặp kiểm định và
+được ghi nhận riêng.
+Trên tập các cặp hợp lệ, ta dùng kiểm định Wilcoxon signed-rank hai phía
+(\texttt{zero\_method="wilcox"}) kết hợp cỡ hiệu ứng tương quan hạng song chuỗi
+ghép cặp (matched-pairs rank-biserial correlation)
+\[
+  r_{\mathrm{rb}}=\frac{W_+-W_-}{W_++W_-}\in[-1,1],
+\]
+trong đó $W_+, W_-$ là tổng hạng của $|d_i|$ cho các hiệu ghép cặp dương và âm
+($d_i=a_i-b_i\ne 0$).
+Để kiểm soát sai số loại~I khi so sánh nhiều cặp, các giá trị $p$ được hiệu
+chỉnh bằng phương pháp Holm--Bonferroni bậc xuống ở mức ý nghĩa $\alpha=0{,}05$
+trong từng họ giả thuyết (mặc định \texttt{per\_config\_metric}: tất cả các
+cặp thuật toán trong cùng một cấu hình và một metric, hoặc cấu hình rõ
+\texttt{per\_metric}/\texttt{all} tùy thí nghiệm).
 \section{Môi trường và khả năng tái lập}
 % CPU/RAM/OS/Python/thư viện, commit, lệnh chạy, cấu hình seed.
 \textit{[Hiếu và Cường hoàn thiện.]}

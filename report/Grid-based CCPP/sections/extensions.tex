@@ -1,7 +1,78 @@
 \chapter{Mở rộng và cải tiến}
 \section{Tối ưu cây khung giảm số lần quay}
-% Ánh: mô tả local search/đổi cạnh, ngân sách, seed và kết quả trước-sau.
-\textit{[Ánh hoàn thiện nếu thực hiện.]}
+\label{sec:ext-turn-opt}
+
+\textbf{Ý tưởng và tìm kiếm cục bộ đổi cạnh.}
+Kết quả E4a (mục~\ref{sec:e4a-tree}) cho thấy mọi cây khung $T$ trên cùng thành
+phần liên thông của lưới thô $G_c$ đều bảo toàn nguyên vẹn tập $4m$ ô con được
+phủ, độ dài $L=4m-1$ và overlap bằng $0$, nhưng số lần quay $T_{90}$ biến thiên
+rất mạnh theo cấu trúc của $T$.
+Phần mở rộng (\path{src/ext/turn_opt.py}) tối ưu hóa cây khung $T$ bằng tìm
+kiếm cục bộ theo phép \emph{đổi một cạnh} (single edge-swap), khởi tạo từ cây
+khung tốt nhất của E4a là \texttt{dfs\_straight}:
+\begin{itemize}[noitemsep]
+  \item Ở mỗi bước trong ngân sách $B$ lượt đánh giá (mặc định $B=200$, tái lập
+        theo \texttt{seed}), chọn đều một cạnh không thuộc cây
+        $e_{\mathrm{add}}=(u,v)\in E_c\setminus E(T)$. Thêm $e_{\mathrm{add}}$
+        vào $T$ tạo ra một chu trình cơ bản duy nhất trên $T$.
+  \item Chọn cạnh $e_{\mathrm{rem}}$ trên chu trình đó để loại bỏ, thu được một
+        cây khung mới $T'=(T\setminus\{e_{\mathrm{rem}}\})\cup\{e_{\mathrm{add}}\}$.
+        Với xác suất $0{,}8$, thuật toán ưu tiên loại một trong hai cạnh kề trực
+        tiếp hai đầu mút $u,v$ (phép đổi góc cục bộ); với xác suất $0{,}2$, chọn
+        đều trên toàn chu trình để đảm bảo khả năng thăm mọi cây khung.
+  \item Dựng lại đồ thị sub-cell và duyệt chu trình từ đầu để tính tổng số lần
+        quay trên chu trình đóng $J_{\mathrm{turn}}(T')$ (không tính đoạn nối
+        prefix), rồi trả về đường mở hợp lệ bắt đầu tại $s$.
+  \item Hỗ trợ hai quy tắc chấp nhận: \texttt{hill\_climbing} (chấp nhận mọi
+        bước có $J_{\mathrm{turn}}(T')\le J_{\mathrm{turn}}(T)$, cho phép đi
+        ngang qua vùng phẳng) và \texttt{simulated\_annealing} (làm nguội hàm mũ
+        từ $T_0=2{,}0$ xuống $T_{\min}=0{,}05$). Luôn giữ lại nghiệm tốt nhất gặp
+        được.
+\end{itemize}
+
+\textbf{Kết quả thực nghiệm trước--sau.}
+Thí nghiệm (\path{experiments/e4a_turn_opt.py}) so sánh ghép cặp
+\texttt{hill\_climbing} ($B=200$) với baseline \texttt{dfs\_straight} trên đúng
+$120$ instance của E4a (lưới $32\times 32$, mật độ $0\%, 2\%, 5\%, 10\%$, $30$
+seed $0$--$29$ mỗi mật độ; $100\%$ hợp lệ, $0$ lỗi, $0$ overlap).
+Coverage và độ dài đường đi giữ nguyên tuyệt đối trên cả $120/120$ instance
+($p_{\mathrm{Holm}}=1{,}0$).
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\caption{Hiệu quả tối ưu cây khung (\texttt{hill\_climbing}, $B=200$) so với \texttt{dfs\_straight} trên $30$ seed/mật độ ($32\times 32$). Mức giảm tính theo trung vị của hiệu ghép cặp.}
+\label{tab:ext-turn-opt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Mật độ & Baseline & Sau tối ưu & Giảm (lượt) & Giảm (\%) & $p_{\mathrm{Holm}}$ & $r_{\mathrm{rb}}$ & Runtime (ms) \\
+\midrule
+$0\%$  &  67,0 (1,75)  &  67,0 (3,00)  & 0,0 & 0,00\% & $2{,}69\times 10^{-2}$ & 1,000 & 1,89 $\to$ 273,03 \\
+$2\%$  & 162,0 (23,75) & 160,0 (22,50) & 3,0 & 1,93\% & $7{,}45\times 10^{-6}$ & 1,000 & 1,09 $\to$ 248,05 \\
+$5\%$  & 209,5 (21,00) & 205,0 (18,75) & 6,5 & 3,06\% & $2{,}48\times 10^{-6}$ & 1,000 & 1,46 $\to$ 209,03 \\
+$10\%$ & 190,5 (35,25) & 180,5 (36,50) & 6,5 & 3,45\% & $5{,}35\times 10^{-6}$ & 1,000 & 0,99 $\to$ 108,82 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Bảng~\ref{tab:ext-turn-opt} cho thấy tìm kiếm cục bộ giảm số lần quay có ý nghĩa
+thống kê ở cả bốn mật độ ($r_{\mathrm{rb}}=1{,}000$, tức không làm tệ hơn
+baseline ở bất kỳ instance nào).
+Trên lưới trống ($0\%$), \texttt{dfs\_straight} đã gần tối ưu nên trung vị giữ ở
+$67$ (tứ phân vị dưới $Q_1$ giảm từ $65{,}25$ xuống $64$).
+Khi có vật cản, mức cải thiện tăng dần theo mật độ từ $1{,}93\%$ ($d=2\%$) lên
+$3{,}06\%$ ($d=5\%$) và $3{,}45\%$ ($d=10\%$, giảm trung vị $6{,}5$ lượt quay).
+
+\textbf{Đánh đổi thời gian và hướng cải thiện.}
+Vì mỗi bước lân cận dựng lại toàn bộ đồ thị sub-cell và duyệt lại chu trình
+$O(m)$, thời gian chạy trung vị tăng từ $0{,}99\text{--}1{,}89\text{ ms}$ lên
+$108{,}82\text{--}273{,}03\text{ ms}$ với $B=200$ (gấp khoảng $110\text{--}228\times$).
+Cách cài đặt hiện tại đảm bảo tính đúng tuyệt đối nhưng chỉ phù hợp cho lập kế
+hoạch ngoại tuyến; trong thực tế có thể giảm chi phí mỗi bước xuống $O(1)$ bằng
+cách tính trực tiếp biến thiên số góc quay tại tối đa bốn ô thô đầu mút của
+$e_{\mathrm{add}}$ và $e_{\mathrm{rem}}$ thay vì dựng lại toàn bộ chu trình.
 \section{A* có phạt quay (tùy chọn)}
 Trong phần mở rộng, xét một đường đi $P=(v_0,v_1,\ldots,v_L)$ gồm $L$ bước,
 với hướng bước $d_i=v_i-v_{i-1}$ cho $i=1,\ldots,L$. Đặt
