@@ -1,4 +1,4 @@
-# Python 3.10+. Exact pins are frozen at code freeze (T52); these floors are the agreed stack.
+# Python 3.10+. See requirements-freeze.txt for the T52 reference environment.
 numpy>=1.26,<3
 scipy>=1.11,<2
 matplotlib>=3.8,<4

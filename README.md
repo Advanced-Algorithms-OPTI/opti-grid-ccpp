@@ -44,6 +44,19 @@ python -m scripts.e1_tables
 
 E1 ghi `results/e1.csv` và `results/e1.json`. Chạy riêng lệnh cuối để sinh lại [bảng median và IQR](results/e1/summary.md), bảng kiểm định và năm boxplot từ CSV. Xem [thiết lập, kết quả E1 và bảng đối chiếu E6](docs/e1_e6.md).
 
+## Mốc đóng băng M3 (T52)
+
+Tag [`v1.0-freeze`](https://github.com/Advanced-Algorithms-OPTI/opti-grid-ccpp/releases/tag/v1.0-freeze) trỏ tới commit `da5fe61` trên `master`. Mốc này bao gồm mã tối ưu cây khung T45, [kết quả giảm số lần quay](results/t45_turn_opt_reduction.md) và [dữ liệu E1](results/e1.csv) cùng [metadata đợt đo](results/e1.json). Sau mốc này chỉ sửa lỗi hoặc cập nhật README. Khi tái lập, ghi kết quả vào thư mục riêng để giữ nguyên số liệu tại mốc M3.
+
+[`requirements-freeze.txt`](requirements-freeze.txt) ghi phiên bản của môi trường tham chiếu trên Python 3.13.2 và macOS arm64. Các phiên bản thư viện chính khớp metadata E1. Từ nhánh có tệp này, cài trong môi trường ảo bằng:
+
+```bash
+python -m pip install -r requirements.txt -c requirements-freeze.txt
+python -m pytest -q
+```
+
+Cách cài ở phần **Cài môi trường** tiếp tục áp dụng cho Python 3.10 trở lên. Để đối chiếu thời gian chạy, xem thêm phần cứng và số tiến trình trong [ghi chú E1/E6](docs/e1_e6.md).
+
 ## Cấu trúc
 
 | Đường dẫn | Nội dung | Phụ trách |
