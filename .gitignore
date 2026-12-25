@@ -14,3 +14,6 @@ results/*.gif
 results/**/*.png
 results/**/*.gif
 !results/.gitkeep
+
+# Third-party map files; see docs/benchmarks.md for how to download them.
+data/

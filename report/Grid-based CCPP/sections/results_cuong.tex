@@ -1,8 +1,88 @@
-% Cường phụ trách chính: E4c và profiling BA*.
+% Cường phụ trách: ablation và profiling BA*.
 \section{Ablation BA*}
-% Thứ tự chuyển động, Euclid/A* thực, Manhattan/0; mỗi lần chỉ đổi một yếu tố.
-% Báo length, turns, overlap, node mở rộng; cùng instance/seed.
-\textit{[Cường hoàn thiện từ CSV E4c.]}
+
+Thí nghiệm ghép cặp 30 instance nhỏ: 10 bản đồ phòng, 10 răng lược và 10
+xoắn ốc. Với mỗi yếu tố, baseline và ablation dùng cùng lưới, vị trí xuất phát
+và seed. Ba yếu tố được thay riêng rẽ: thứ tự ưu tiên trái/phải; tiêu chí
+chọn frontier là khoảng cách Euclid hay độ dài đường A* thực; heuristic A* là
+Manhattan hay 0. Mức 0 tương đương Dijkstra. Mọi metric được tính từ đường
+đi theo cùng một định nghĩa.
+
+Trong bảng, $L$ là số bước; $T_{90}$ và $T_{180}$ lần lượt là số lần đổi
+hướng vuông góc và đảo chiều; overlap là tỷ lệ lượt thăm lặp trên số ô phân
+biệt. Các số trong ngoặc là IQR. Runtime đo bằng giây cho một lượt chạy trên
+mỗi instance. Cột A* ghi median (IQR) số lần gọi và số node mở rộng.
+
+\begin{center}
+\scriptsize
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llrrrrrr}
+\toprule
+Yếu tố & Mức & $L$ & $T_{90}$ & $T_{180}$ & Overlap & Runtime (s) & A* gọi/node \\
+\midrule
+Thứ tự & Baseline & 126 (72.75) & 18 (28.50) & 0 (8.75) & 0.06488 (0.87923) & 0.002791 (0.001997) & 2.5 (8.75) / 12 (58) \\
+Thứ tự & Phải trước trái & 123 (72.50) & 18 (22.75) & 0 (8.75) & 0.04881 (0.87923) & 0.002419 (0.001864) & 2 (8.75) / 11 (58) \\
+Chọn điểm & Euclid & 126 (72.75) & 18 (28.50) & 0 (8.75) & 0.06488 (0.87923) & 0.002791 (0.001997) & 2.5 (8.75) / 12 (58) \\
+Chọn điểm & Độ dài A* & 126 (72.75) & 18 (28.50) & 0 (8.75) & 0.06488 (0.87923) & 0.004222 (0.006072) & 25.5 (54.5) / 289.5 (1026.25) \\
+Heuristic & Manhattan & 126 (72.75) & 18 (28.50) & 0 (8.75) & 0.06488 (0.87923) & 0.002791 (0.001997) & 2.5 (8.75) / 12 (58) \\
+Heuristic & 0 & 126 (72.75) & 18 (28.50) & 0 (8.75) & 0.06488 (0.87923) & 0.002691 (0.001897) & 2.5 (8.75) / 38.5 (74.75) \\
+\bottomrule
+\end{tabular}%
+}
+\captionof{table}{Median (IQR) của BA* trên 30 instance.}
+\label{tab:e4c-bastar}
+\end{center}
+
+Mỗi lượt thí nghiệm dùng bản sao riêng của bản đồ; evaluator luôn chấm trên
+bản đồ tham chiếu ban đầu. Lượt lỗi hoặc coverage thiếu được lưu riêng, không
+làm dừng batch và bị loại khỏi cặp kiểm định liên quan.
+
+Cả 30 instance đạt coverage bằng 1 ở mọi biến thể. Wilcoxon signed-rank được
+áp dụng theo cặp trên cùng instance; Holm hiệu chỉnh theo metric qua ba yếu
+tố, với $\alpha=0.05$. Không phát hiện khác biệt có ý nghĩa sau Holm về độ
+dài, lượt quay, overlap hoặc runtime khi đổi thứ tự trái/phải
+($p_{Holm}=0.0525$, rank-biserial $=0.462$ cho runtime). Khi chọn frontier theo
+độ dài A*, median độ dài, lượt quay và overlap không đổi; median runtime tăng
+từ 0.002791 s lên 0.004222 s. Khác biệt này có ý nghĩa sau Holm
+($p_{Holm}=1.54\times10^{-5}$; rank-biserial $=-0.862$). Median số lần gọi
+A* tăng từ 2.5 lên 25.5 và node mở rộng từ 12
+lên 289.5; cả hai khác biệt có ý nghĩa sau Holm ($p_{Holm}<0.001$). Kết quả
+này phù hợp với việc đánh giá đường tới từng ứng viên frontier trước khi chọn
+đích.
+
+Thay Manhattan bằng heuristic 0 không làm đổi median độ dài, lượt quay,
+overlap hoặc số lần gọi A*, nhưng median node mở rộng tăng từ 12 lên 38.5
+($p_{Holm}=3.92\times10^{-4}$, rank-biserial $=-1.000$). Trên tập này, Manhattan giảm lượng tìm kiếm
+mà không làm đổi median đường phủ. Các kết luận chỉ áp dụng cho 30 instance
+đã khảo sát.
+
 \section{Profiling BA*}
-% Tách boustrophedon/A*/cập nhật backtracking list; đếm A*; map phòng + comb.
-\textit{[Cường hoàn thiện từ lần chạy tái lập.]}
+
+Thời gian được phân thành ba vùng: chọn và thực hiện bước quét ($t_B$), tìm
+kiếm A* ($t_A$), và cập nhật frontier ($t_F$). Tỷ lệ vùng $i$ là
+\[
+ p_i=100\frac{t_i}{t_B+t_A+t_F}\%.
+\]
+Mẫu số chỉ gồm ba vùng này; khởi tạo, dựng lưới ô đã thăm và chọn đích
+frontier không được tính. Planner cho benchmark runtime thông thường không
+bật đo thời gian từng pha; chế độ profiling riêng mới bật bộ đo. Mỗi dòng
+dưới đây là một lượt chạy nên tỷ lệ có thể dao động theo môi trường.
+
+\begin{center}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Bản đồ & Ô tự do & Gọi A* & Node mở rộng & Quét & A* & Cập nhật frontier \\
+\midrule
+Phòng $20\times30$ & 600 & 0 & 0 & 13.3\% & 0.0\% & 86.7\% \\
+Răng lược $21\times31$ & 166 & 15 & 170 & 17.7\% & 27.0\% & 55.3\% \\
+\bottomrule
+\end{tabular}
+\captionof{table}{Phân bố thời gian giữa ba vùng được profiling.}
+\label{tab:profile-bastar}
+\end{center}
+
+Trên phòng trống, A* không được gọi; cập nhật frontier chiếm phần lớn tổng
+thời gian ba vùng đo. Trên răng lược, A* được gọi 15 lần và mở rộng 170 node;
+cập nhật frontier vẫn chiếm tỷ trọng lớn nhất. Hai bản đồ này minh họa hành
+vi của thuật toán, không đại diện cho trung bình của tập E4c.

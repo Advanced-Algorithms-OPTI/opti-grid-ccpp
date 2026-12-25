@@ -3,16 +3,84 @@
 % completeness/optimality, độ phức tạp để việc đối chiếu nhất quán.
 \input{sections/anh.tex}
 \section{Wavefront và các baseline}
+\label{sec:wavefront}
 \subsection{Biến thể Wavefront được cài đặt}
-% Goal, trường khoảng cách BFS, tie-break và chính sách thoát kẹt.
-\textit{[Long hoàn thiện.]}
+Đầu vào là lưới $A$, ô xuất phát $s$ và $seed$ như ở Chương~\ref{chap:ccpp}. Gọi $C_s$ là thành phần liên thông của $s$
+và $N=|C_s|$. Thuật toán chọn một ô đích $g\in C_s$, chạy một lần BFS bốn hướng từ $g$ để có nhãn $d(v)$ là khoảng cách
+đường đi tới $g$, rồi đi theo nhãn.
+\begin{itemize}[noitemsep]
+\item \textbf{Đích.} \texttt{farthest}: ô xa $s$ nhất theo BFS (hòa thì lấy ô đầu theo thứ tự hàng rồi cột).
+      \texttt{start}: $g=s$.
+\item \textbf{Hướng.} \texttt{high} (mặc định) chọn láng giềng chưa thăm có nhãn \emph{cao nhất}.
+      Quy tắc cục bộ này không đảm bảo $g$ được thăm sau cùng. \texttt{low} chọn nhãn thấp nhất.
+\item \textbf{Tie-break.} Khi nhiều láng giềng cùng nhãn: \texttt{fixed} theo thứ tự Bắc, Đông, Nam, Tây;
+      \texttt{keep\_heading} ưu tiên giữ hướng bước trước; \texttt{random} chọn đều theo $seed$.
+\item \textbf{Thoát kẹt.} Kẹt là khi mọi láng giềng đã thăm nhưng $C_s$ vẫn còn ô chưa thăm. Chính sách A dừng. Chính sách B
+      chạy BFS tới ô chưa thăm gần nhất rồi đi tiếp; đoạn đường này nằm trong đường đi nên tính vào độ dài và overlap.
+\item \textbf{Cầu chì.} Dừng sau $10N$ bước để tránh vòng lặp vô hạn; khi đó vẫn trả đường đã đi.
+\end{itemize}
+Biến thể này khác bản gốc \citep{zelinsky1993wavefront} ở hai điểm: lưới chỉ có bốn hướng, nên nhãn là khoảng cách Manhattan trên đường đi,
+và chính sách B là phần nhóm thêm vào, bản gốc không có.
+
 \subsection{Mã giả và baseline boustrophedon/greedy}
-% Định nghĩa baseline, hình dead-end và ví dụ minh họa.
-\textit{[Long hoàn thiện.]}
+\begin{algorithm}[ht]
+\caption{Wavefront với chính sách thoát kẹt B}
+\begin{algorithmic}[1]
+\Require lưới $A$, ô xuất phát $s$, $seed$
+\State chọn đích $g$; $d \gets \mathrm{BFS}(g)$; $P\gets(s)$; đánh dấu $s$ đã thăm
+\While{còn ô chưa thăm trong $C_s$ \textbf{ và} $|P|\le 10N$}
+  \State $\mathcal N\gets$ láng giềng chưa thăm của ô hiện tại
+  \If{$\mathcal N\neq\varnothing$}
+    \State chọn $v\in\mathcal N$ có $d(v)$ lớn nhất (hòa: theo tie-break); thêm $v$ vào $P$
+  \Else
+    \State $\pi\gets$ đường BFS ngắn nhất từ ô hiện tại tới ô chưa thăm gần nhất; thêm $\pi$ vào $P$ \Comment{một lần kẹt}
+  \EndIf
+\EndWhile
+\State \Return $P$
+\end{algorithmic}
+\end{algorithm}
+Chính sách A thay nhánh «else» bằng lệnh dừng. \emph{Boustrophedon} đi sang đông, đến vật cản thì xuống một hàng và đảo chiều,
+và dừng khi không còn nước đi. \emph{Greedy nearest} luôn thực hiện nhánh «else» (BFS tới ô chưa thăm gần nhất) và không dùng nhãn.
+
 \subsection{Tính đúng, completeness và giới hạn}
-% Phân biệt chính sách A/B, bất biến, điều kiện dừng và phản ví dụ.
-\textit{[Long hoàn thiện.]}
+\label{sec:wavefront-proof}
+\textbf{Bất biến.} Mọi ô trong $P$ thuộc $C_s$, và hai ô liên tiếp kề nhau, vì bước gradient đi sang láng giềng và đường BFS
+đi qua các cạnh của lưới. Vậy $P$ hợp lệ theo định nghĩa ở mục~\ref{sec:ccpp-model}.
+
+\textbf{Chính sách B phủ đủ.} Mỗi lần lặp thêm ít nhất một ô chưa thăm vào $V(P)$: bước gradient thêm đúng $v$ chưa thăm; nhánh kẹt đi
+tới một ô chưa thăm. Nhánh kẹt luôn tìm được đường vì $C_s$ liên thông và ô hiện tại thuộc $C_s$. Số lần lặp có ích nhiều nhất là $N-1$,
+nên thuật toán dừng với $V(P)=C_s$, \emph{với điều kiện cầu chì chưa nổ}. Đây là điều kiện thật: ta chỉ chứng minh được
+$|P|\le N+kN$, với $k$ là số lần kẹt, nên có thể vượt $10N$ nếu $k>9$ và mỗi lần thoát dài. Trong mọi lần chạy ở chương~\ref{chap:long-results}
+(2\,520 lượt chạy chính sách B ở tập báo cáo) coverage đều bằng 1, nên cầu chì chưa nổ lần nào, nhưng đó là kết quả thực nghiệm, không phải định lý.
+
+\textbf{Chính sách A không đầy đủ.} A chỉ đi tới ô chưa thăm nên $P$ là đường đơn (không lặp ô). Vậy A phủ đủ khi và chỉ khi nó
+tìm được một đường Hamilton của $C_s$ bắt đầu ở $s$, điều mà bài toán NP-khó ở mục~\ref{sec:ccpp-hardness} cho thấy không thể
+đạt tổng quát bằng luật cục bộ. \emph{Phản ví dụ nhỏ nhất:} hành lang một hàng ba ô $(0,0),(0,1),(0,2)$ với $s=(0,1)$. Hai đầu là
+ngõ cụt cạnh $s$, mà đường đơn từ $s$ chỉ thăm được một đầu. Với \texttt{farthest} và \texttt{high}, $P=((0,1),(0,2))$ và coverage bằng $2/3$.
+Chính sách B đi $(0,1),(0,2),(0,1),(0,0)$, phủ đủ với $L=3$. Kết quả này không đổi theo $seed$, tie-break hay đích, vì mọi đường đơn từ $s$ đều bỏ một đầu.
+Trên bản đồ thật, A phủ trung vị chỉ từ 0,075\% đến 6,081\% thành phần (Chương~\ref{chap:long-results}).
+
 \subsection{Độ phức tạp}
-% BFS khởi tạo O(N); chi phí thoát kẹt theo k, worst case và bộ nhớ.
-\textit{[Long hoàn thiện.]}
+BFS khởi tạo là $O(N)$ về thời gian và bộ nhớ (trường nhãn). Mỗi bước gradient xét tối đa bốn láng giềng, tổng $O(N)$.
+Mỗi lần thoát kẹt là một BFS cục bộ, tệ nhất $O(N)$, nên tổng thời gian tệ nhất là $O(N + kN)=O((k+1)N)$ với $k$ là số lần kẹt;
+vì $k\le N-1$ nên cận thô là $O(N^2)$. Đo thực tế (Bảng~\ref{tab:profile}) cho thấy $k$ nhỏ so với $N$ ở bản đồ thử
+($k=58$ đến $132$ với $N$ từ $3\,232$ đến $14\,818$), nên chi phí thoát kẹt cùng bậc với BFS ban đầu chứ không bậc hai.
+Độ dài đường đi tệ nhất cũng $O(N + kN)$ và thực tế chỉ lớn hơn $N$ vài chục phần trăm.
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Thời gian Wavefront tách theo giai đoạn (một instance mỗi họ, trung vị 5 lần chạy; \texttt{high}+\texttt{farthest}+\texttt{fixed}).}
+\label{tab:profile}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Họ & Cạnh & $N$ & CS & $k$ & BFS (ms) & Thoát kẹt (ms) & Tổng (ms) \\
+\midrule
+room & 64 & 3\,232 & B & 132 & 4,1 & 4,6 & 13,3 \\
+maze & 64 & 3\,309 & B & 58 & 4,6 & 3,5 & 12,8 \\
+maze & 128 & 14\,818 & B & 59 & 21,2 & 18,4 & 62,0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \input{sections/cuong.tex}
