@@ -30,7 +30,19 @@ Kỳ vọng: các test layout, hợp đồng, map, evaluator và runner đều x
 python -m src.runner --config configs/smoke.yaml
 ```
 
-Lệnh đọc YAML, chạy planner giả (một bước, hoặc đứng yên nếu không có ô kề tự do) và ghi `results/smoke.csv`: một dòng cho mỗi lần chạy. Cùng file YAML thì cùng thứ tự algo × map × seed. Planner thật khai báo sau bằng `entry: module:function`.
+Smoke M1 chạy STC, Wavefront B, BA*, Boustrophedon và Greedy nearest trên cùng lưới trống 8×8, seed 0. Kiểm tra 5 dòng `valid=true` trong `results/smoke.csv`. Một đường hợp lệ vẫn có thể bỏ sót ô.
+
+## Chạy E1 và đối chiếu E6
+
+Tải bốn bản đồ MovingAI theo [hướng dẫn T12](docs/benchmarks.md#tải-bản-đồ), rồi chạy từ gốc repo.
+
+```bash
+python -m experiments.benchmarks --check --build
+python -m experiments.e1_main
+python -m scripts.e1_tables
+```
+
+E1 ghi `results/e1.csv` và `results/e1.json`. Chạy riêng lệnh cuối để sinh lại [bảng median và IQR](results/e1/summary.md), bảng kiểm định và năm boxplot từ CSV. Xem [thiết lập, kết quả E1 và bảng đối chiếu E6](docs/e1_e6.md).
 
 ## Cấu trúc
 

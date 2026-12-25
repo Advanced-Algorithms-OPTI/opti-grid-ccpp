@@ -54,3 +54,8 @@ def test_coverage_uses_only_the_component_of_start():
     metrics = evaluate(grid, (0, 0), [(0, 0), (0, 1)])
     assert metrics["valid"] is True
     assert metrics["coverage"] == 1
+
+
+def test_fractional_coordinate_cannot_become_a_unit_step():
+    grid = np.ones((1, 2), dtype=bool)
+    assert evaluate(grid, (0, 0), [(0, 0), (0, 1.5)])["valid"] is False
