@@ -4,8 +4,9 @@ Starts from an E4a STC spanning tree (default baseline: ``dfs_straight``, the
 lowest-turn strategy from E4a) and runs local search over single edge-swap
 neighbors: remove one tree edge and add one non-tree edge reconnecting the two
 components. Each candidate evaluation rebuilds the sub-cell cycle graph and
-traces the open coverage path from scratch, optimizing total turns
-(``turns90 + turns180``) rather than path length.
+traces the sub-cell cycle from scratch, optimizing total turns on the closed
+sub-cell cycle (excluding any approach prefix) rather than path length. ``plan``
+still returns the open 4-connected path starting at ``start`` per SPEC §6-7.
 
 Owner: Ánh (T45). Does not modify ``src/algos/stc.py``.
 """
@@ -114,7 +115,12 @@ def plan(
         return best_path
 
     rng = np.random.default_rng(int(seed))
-    curr_turns = _count_turns(best_path)
+
+    def cycle_turns(path: Path) -> int:
+        cycle = path[len(prefix) - 1 :]
+        return _count_turns(cycle + cycle[:2])
+
+    curr_turns = cycle_turns(best_path)
     best_turns = curr_turns
 
     t0 = 2.0
@@ -137,7 +143,7 @@ def plan(
 
         # Always rebuild the sub-cell graph and trace the open cycle from scratch.
         cand_path = _rebuild_path(tree_dirs, prefix, entry_cell, incoming, m)
-        cand_turns = _count_turns(cand_path)
+        cand_turns = cycle_turns(cand_path)
 
         accept = False
         if method == "hill_climbing":

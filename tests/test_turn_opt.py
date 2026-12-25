@@ -101,6 +101,23 @@ def test_turn_opt_rebuilds_subcell_cycle_on_every_evaluation(monkeypatch: pytest
     assert calls[0] == 1 + budget
 
 
+def test_turn_opt_scores_closed_cycle():
+    grid = np.ones((6, 6), dtype=bool)
+    start = (0, 2)
+    base = turn_opt.plan(grid, start, seed=3, budget=0)
+    opt = turn_opt.plan(grid, start, seed=3, budget=40)
+
+    def turns(path):
+        metrics = evaluate(grid, start, path)
+        assert metrics["valid"]
+        return metrics["turns90"] + metrics["turns180"]
+
+    assert turns(base) == turns(opt) == 12
+    assert turns(base + base[:2]) == 14
+    assert turns(opt + opt[:2]) == 12
+    assert len(opt) == len(set(opt)) == 36
+
+
 def test_turn_opt_handles_prefix_single_coarse_and_no_coarse():
     # Prefix outside free coarse block
     grid_corr = np.zeros((4, 6), dtype=bool)

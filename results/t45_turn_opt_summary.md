@@ -6,13 +6,13 @@
 | random_d00_32 | 32 | stc_turn_opt_hill_climbing | coverage | 30 | 1 | 1 | 1 | 0 | 30 | 30 | 0 | 0 | 0 |
 | random_d02_32 | 32 | stc_dfs_straight | turns | 30 | 162 | 149 | 172.8 | 23.75 | 30 | 30 | 0 | 0 | 0 |
 | random_d02_32 | 32 | stc_dfs_straight | coverage | 30 | 0.9393 | 0.9341 | 0.9494 | 0.01522 | 30 | 30 | 0 | 0 | 0 |
-| random_d02_32 | 32 | stc_turn_opt_hill_climbing | turns | 30 | 160 | 147 | 169 | 22 | 30 | 30 | 0 | 0 | 0 |
+| random_d02_32 | 32 | stc_turn_opt_hill_climbing | turns | 30 | 160 | 147.2 | 169.8 | 22.5 | 30 | 30 | 0 | 0 | 0 |
 | random_d02_32 | 32 | stc_turn_opt_hill_climbing | coverage | 30 | 0.9393 | 0.9341 | 0.9494 | 0.01522 | 30 | 30 | 0 | 0 | 0 |
 | random_d05_32 | 32 | stc_dfs_straight | turns | 30 | 209.5 | 201.5 | 222.5 | 21 | 30 | 30 | 0 | 0 | 0 |
 | random_d05_32 | 32 | stc_dfs_straight | coverage | 30 | 0.8538 | 0.8364 | 0.8703 | 0.03394 | 30 | 30 | 0 | 0 | 0 |
-| random_d05_32 | 32 | stc_turn_opt_hill_climbing | turns | 30 | 204.5 | 195.2 | 214 | 18.75 | 30 | 30 | 0 | 0 | 0 |
+| random_d05_32 | 32 | stc_turn_opt_hill_climbing | turns | 30 | 205 | 195.2 | 214 | 18.75 | 30 | 30 | 0 | 0 | 0 |
 | random_d05_32 | 32 | stc_turn_opt_hill_climbing | coverage | 30 | 0.8538 | 0.8364 | 0.8703 | 0.03394 | 30 | 30 | 0 | 0 | 0 |
 | random_d10_32 | 32 | stc_dfs_straight | turns | 30 | 190.5 | 176.5 | 211.8 | 35.25 | 30 | 30 | 0 | 0 | 0 |
 | random_d10_32 | 32 | stc_dfs_straight | coverage | 30 | 0.6282 | 0.5574 | 0.702 | 0.1447 | 30 | 30 | 0 | 0 | 0 |
-| random_d10_32 | 32 | stc_turn_opt_hill_climbing | turns | 30 | 180.5 | 165.5 | 202.2 | 36.75 | 30 | 30 | 0 | 0 | 0 |
+| random_d10_32 | 32 | stc_turn_opt_hill_climbing | turns | 30 | 180.5 | 165.8 | 202.2 | 36.5 | 30 | 30 | 0 | 0 | 0 |
 | random_d10_32 | 32 | stc_turn_opt_hill_climbing | coverage | 30 | 0.6282 | 0.5574 | 0.702 | 0.1447 | 30 | 30 | 0 | 0 | 0 |
