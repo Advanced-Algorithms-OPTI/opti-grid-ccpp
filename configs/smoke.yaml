@@ -1,10 +1,18 @@
-# Planner giả: một bước, hoặc đứng yên nếu không có ô kề tự do.
-# Cùng file này thì cùng thứ tự chạy: algo, rồi map, rồi seed.
+# T24 — cùng một lưới trống 8×8 và một start cho cả năm planner.
 timeout_s: 30
 output: results/smoke.csv
-seeds: [0, 1]
+seeds: [0]
 algos:
-  - name: stub
+  - name: stc
+    entry: src.algos.stc:plan
+  - name: wavefront  # chính sách B
+    entry: src.algos.wavefront:plan
+  - name: bastar
+    entry: src.algos.bastar:plan
+  - name: boustrophedon
+    entry: src.algos.baseline:boustrophedon
+  - name: greedy_nearest
+    entry: src.algos.baseline:greedy_nearest
 maps:
   - family: random
     kind: random
@@ -13,13 +21,3 @@ maps:
     density: 0.0
     resolution: 8
     map_seed: 0
-
-# Bản đồ từ file (MovingAI), resolution là hệ số hạ độ phân giải:
-# - family: room
-#   kind: file
-#   path: data/room.map
-#   resolution: 32
-#
-# Planner thật:
-# - name: stc
-#   entry: src.algos.stc:plan

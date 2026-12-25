@@ -1,14 +1,104 @@
 % Người phụ trách: Đỗ Ngọc Ánh (2670253)
 \section{STC — Spanning Tree Coverage}
+\label{sec:stc}
+
 \subsection{Ô thô và đồ thị cần phủ}
-% Khối 2x2, điều kiện tự do, thành phần liên thông và quy tắc ô bị sót.
-\textit{[Ánh hoàn thiện.]}
+Đầu vào là lưới nhị phân $A$ kích thước $H\times W$, ô xuất phát $s\in F$ và $seed$ như ở Chương~\ref{chap:ccpp}.
+STC~\citep{gabriely2001stc} nhóm các ô nhỏ trên lưới $A$ thành các \emph{ô thô} (coarse cell) kích thước $2\times 2$ căn từ gốc $(0,0)$.
+Cụ thể, mỗi ô thô tọa độ $(i,j)$ với $0\le i < \lfloor H/2\rfloor$ và $0\le j < \lfloor W/2\rfloor$ bao gồm bốn ô nhỏ (sub-cell) theo thứ tự chiều kim đồng hồ:
+\[
+  \mathrm{TL}=(2i,2j),\quad
+  \mathrm{TR}=(2i,2j+1),\quad
+  \mathrm{BR}=(2i+1,2j+1),\quad
+  \mathrm{BL}=(2i+1,2j).
+\]
+Hàng cuối (khi $H$ lẻ) và cột cuối (khi $W$ lẻ) không tạo đủ khối $2\times 2$ nên bị loại khỏi lưới thô.
+Theo quy tắc bảo toàn của phép hạ độ phân giải (\texttt{downsample}), ô thô $(i,j)$ được xem là \emph{tự do} khi và chỉ khi cả bốn ô nhỏ bên trong đều tự do ($A_{rc}=\mathrm{True}$).
+Tập các ô thô tự do $V_c$ cùng quan hệ kề 4 hướng tạo thành đồ thị lưới thô $G_c=(V_c,E_c)$.
+
+\textbf{Xử lý ô xuất phát và đoạn nối.}
+Nếu $s$ thuộc một ô thô tự do, điểm vào chu trình là $e=s$ và đoạn nối ban đầu là $P_{\mathrm{pre}}=(s)$.
+Ngược lại (khi $s$ nằm ở mép lẻ hoặc trong khối $2\times 2$ chứa vật cản), thuật toán chạy BFS 4 hướng trên lưới mịn $A$ từ $s$ để tìm đường ngắn nhất $P_{\mathrm{pre}}$ tới ô nhỏ gần nhất $e$ thuộc một ô thô tự do.
+Nếu $C_s$ không chứa ô thô tự do nào, thuật toán trả về đường tầm thường $P=(s)$ với $L=0$.
+
+\textbf{Quy tắc ô bị sót.}
+Mọi ô nhỏ thuộc $C_s$ nhưng nằm ở mép lẻ, thuộc khối $2\times 2$ có ít nhất một ô vật cản, hoặc thuộc một thành phần liên thông khác trên $G_c$ (chỉ nối với $r_c$ qua hành lang rộng một ô) đều không nằm trong cây khung $T$ và bị bỏ sót (trừ các ô vô tình đi qua trong đoạn nối $P_{\mathrm{pre}}$).
+Các ô bị sót này vẫn được tính vào mẫu số $N=|C_s|$ khi đánh giá coverage $\rho=U/N$, như minh họa ở Hình~\ref{fig:ccpp-coarse}.
+
 \subsection{Dựng cây khung và chu trình sub-cell}
-% Chiến lược cây, mã giả, quy tắc nối cạnh cây, hình minh họa.
-\textit{[Ánh hoàn thiện.]}
+Gọi $r_c=(\lfloor e_r/2\rfloor,\lfloor e_c/2\rfloor)\in V_c$ là ô thô gốc chứa điểm vào $e$.
+STC dựng một cây khung $T$ trên thành phần liên thông chứa $r_c$ trong $G_c$, gồm $m=|V(T)|$ ô thô và $m-1$ cạnh cây.
+Bản cài đặt (\path{src/algos/stc.py}) triển khai bốn chiến lược dựng cây khung ở dạng lặp (không đệ quy) và tái lập hoàn toàn theo $seed$:
+\begin{itemize}[noitemsep]
+  \item \texttt{dfs} (mặc định): duyệt sâu lặp theo thứ tự hướng cố định Bắc, Đông, Nam, Tây.
+  \item \texttt{bfs}: duyệt rộng bằng hàng đợi theo cùng thứ tự hướng.
+  \item \texttt{prim\_random}: Prim ngẫu nhiên; ở mỗi bước chọn đều một cạnh từ danh sách biên \texttt{frontier} bằng bộ sinh số ngẫu nhiên \texttt{default\_rng(seed)} và loại bỏ phần tử bằng phép hoán đổi cuối trong $O(1)$.
+  \item \texttt{dfs\_straight}: duyệt sâu lặp nhưng tại mỗi ô thô ưu tiên thứ tự hướng tương đối so với hướng đi vào hiện tại là \emph{đi thẳng, rẽ phải, rẽ trái, quay lại}, nhằm kéo dài các nhánh thẳng của $T$ để giảm số lần đổi hướng của đường phủ.
+\end{itemize}
+
+\textbf{Quy tắc nối cạnh đồ thị sub-cell.}
+Từ cây khung $T$, thuật toán dựng đồ thị vô hướng $G_{\mathrm{sub}}=(V_{\mathrm{sub}},E_{\mathrm{sub}})$ trên $4m$ ô con của các ô thô thuộc $V(T)$.
+Với mỗi ô thô $(i,j)\in V(T)$ và mỗi cạnh biên theo hướng $d\in\{0,1,2,3\}$ (Bắc, Đông, Nam, Tây) có hai góc kề $(a,b)$ lần lượt là $(\mathrm{TL},\mathrm{TR})$, $(\mathrm{TR},\mathrm{BR})$, $(\mathrm{BR},\mathrm{BL})$, $(\mathrm{BL},\mathrm{TL})$:
+\begin{itemize}[noitemsep]
+  \item Nếu $d$ là cạnh thuộc cây $T$: nối $a$ và $b$ sang hai ô con đối diện trong ô thô kề theo hướng $d$ (tạo hai cạnh song song băng qua cạnh cây).
+  \item Nếu $d$ không thuộc cây $T$: nối trực tiếp $a$ với $b$ dọc theo biên bên trong cùng ô thô.
+\end{itemize}
+Cuối cùng, thuật toán duyệt dọc chu trình trên $G_{\mathrm{sub}}$ bắt đầu tại $e$ và dừng ngay trước khi quay lại $e$ để xuất \emph{đường mở} (không đóng chu trình).
+Nếu có đoạn nối $P_{\mathrm{pre}}$ dài ít nhất một bước, hướng đi đầu tiên trên chu trình ưu tiên trùng hướng bước cuối của $P_{\mathrm{pre}}$ để tránh quay gấp; ngược lại chọn hướng theo chiều kim đồng hồ (giữ cây $T$ ở bên phải).
+
+\begin{algorithm}[ht]
+\caption{STC — Spanning Tree Coverage (đường mở)}
+\label{alg:stc}
+\begin{algorithmic}[1]
+\Require lưới $A$, ô xuất phát $s$, $seed$, chiến lược cây \texttt{tree}
+\State $C \gets \textsc{Downsample}(A, 2)$ \Comment{ô thô tự do khi cả $4$ ô con đều tự do}
+\If{$s$ thuộc một ô thô tự do trong $C$}
+  \State $P_{\mathrm{pre}} \gets (s)$;\quad $e \gets s$
+\Else
+  \State $P_{\mathrm{pre}} \gets \mathrm{BFS}(A, s \to \text{ô con gần nhất thuộc } C)$
+  \If{không tìm thấy} \Return $(s)$ \EndIf
+  \State $e \gets$ phần tử cuối của $P_{\mathrm{pre}}$
+\EndIf
+\State $r_c \gets (\lfloor e_r/2\rfloor,\lfloor e_c/2\rfloor)$
+\State $T \gets \textsc{BuildSpanningTree}(C, r_c, \texttt{tree}, seed)$ \Comment{$m=|V(T)|$ ô thô}
+\State $G_{\mathrm{sub}} \gets \textsc{BuildSubcellGraph}(T)$ \Comment{$4m$ đỉnh, mọi đỉnh có bậc $2$}
+\State $P_{\mathrm{cyc}} \gets \textsc{TraceOpenCycle}(G_{\mathrm{sub}}, e, \text{hướng từ } P_{\mathrm{pre}})$ \Comment{$4m-1$ bước}
+\State \Return ghép $P_{\mathrm{pre}}$ (bỏ $e$ trùng lặp) với $P_{\mathrm{cyc}}$
+\end{algorithmic}
+\end{algorithm}
+
 \subsection{Tính đúng, completeness và giới hạn coverage}
-% Bất biến bậc 2, chu trình đơn, ô nhỏ bị bỏ sót trong ô thô bị chiếm.
-\textit{[Ánh hoàn thiện.]}
+\label{sec:stc-proof}
+
+\textbf{Bất biến bậc 2 và tính hợp lệ.}
+Mỗi ô con trong $V_{\mathrm{sub}}$ là đầu mút của đúng hai cạnh biên (một ngang, một dọc) thuộc ô thô chứa nó.
+Với mỗi biên, quy tắc nối thêm đúng một láng giềng kề 4 hướng cho mỗi góc: sang ô con kề bên trong (biên không thuộc cây) hoặc sang ô con đối diện ở ô thô tự do kề bên (biên thuộc cây).
+Do đó mọi đỉnh $v\in V_{\mathrm{sub}}$ đều có bậc đúng bằng $2$ (được kiểm tra trực tiếp bằng \texttt{assert} trong mã nguồn), và mọi cạnh trong $E_{\mathrm{sub}}$ đều nằm hoàn toàn trên các ô tự do của $A$.
+Đoạn nối $P_{\mathrm{pre}}$ do BFS trên $A$ tạo ra cũng hợp lệ, nên đường đi kết quả hợp lệ theo định nghĩa ở mục~\ref{sec:ccpp-model}.
+
+\textbf{Tính đơn chu trình (single cycle).}
+Ta chứng minh bằng quy nạp theo số ô thô $m=|V(T)|\ge 1$ rằng $G_{\mathrm{sub}}$ là đúng một chu trình đơn độ dài $4m$:
+\begin{itemize}[noitemsep]
+  \item \emph{Cơ sở ($m=1$):} Ô thô duy nhất không có cạnh cây nào, nên bốn ô con $\mathrm{TL}\text{--}\mathrm{TR}\text{--}\mathrm{BR}\text{--}\mathrm{BL}\text{--}\mathrm{TL}$ tạo thành một chu trình đơn độ dài $4$.
+  \item \emph{Bước quy nạp:} Giả sử mệnh đề đúng với mọi cây có $m-1$ ô thô. Với cây $T$ có $m\ge 2$ đỉnh, chọn một lá $v$ nối với đỉnh $u\in V(T)\setminus\{v\}$ bằng cạnh cây duy nhất $e_{uv}$. Theo giả thiết quy nạp, $T'=T\setminus\{v\}$ sinh ra một chu trình đơn đi qua $4(m-1)$ ô con, còn riêng ô thô $v$ có một chu trình đơn độ dài $4$. Khi thêm cạnh $e_{uv}$, quy tắc nối xóa đúng một cạnh biên trong của $u$ và một cạnh biên trong đối diện của $v$, thay bằng hai cạnh song song băng qua $e_{uv}$. Phép nối này hợp nhất hai chu trình rời thành đúng một chu trình đơn duy nhất đi qua tất cả $4m$ ô con.
+\end{itemize}
+
+\textbf{Độ dài, overlap và góc quay $180^\circ$.}
+Khi $s$ thuộc ô thô tự do ($|P_{\mathrm{pre}}|=1$), đường mở $P_{\mathrm{cyc}}$ thăm mỗi trong $4m$ ô con đúng một lần, suy ra $U=4m$, $L=4m-1$, $\omega=0$ và $T_{180}=0$ (vì chu trình đơn không bao giờ quay ngược lại ô vừa rời).
+Khi phải có đoạn nối $P_{\mathrm{pre}}$ gồm $L_{\mathrm{pre}}\ge 1$ bước, mọi ô của $P_{\mathrm{pre}}$ trừ điểm cuối $e$ đều nằm ngoài các ô thô tự do (vì BFS dừng ngay tại ô con tự do đầu tiên gặp được), nên không trùng lặp với $V_{\mathrm{sub}}\setminus\{e\}$; do đó đường đi vẫn giữ $\omega=0$, $U=L_{\mathrm{pre}}+4m$ và $L=L_{\mathrm{pre}}+4m-1$.
+
+\textbf{Completeness và giới hạn coverage.}
+Khác với Wavefront B hay BA*, STC \emph{không đầy đủ} trên lưới mịn $G$: nó chỉ đảm bảo phủ $100\%$ tập $4m$ ô con thuộc thành phần liên thông của $r_c$ trên lưới thô $G_c$~\citep{gabriely2001stc}.
+Coverage $\rho=U/N$ bị giảm mạnh trong ba tình huống: (i) $H$ hoặc $W$ lẻ làm bỏ mép lưới; (ii) vật cản nhỏ hoặc không căn theo biên $2\times 2$ làm loại bỏ cả khối $2\times 2$ dù tối đa 3 ô còn lại vẫn tự do; và (iii) cửa hẹp hoặc hành lang rộng một ô làm đứt liên thông trên $G_c$ dù vẫn liên thông trên $G$.
+Ảnh hưởng định lượng của ba nguyên nhân này được khảo sát trong thí nghiệm E3 (mục~\ref{sec:e3-stc-loss}).
+
 \subsection{Độ phức tạp}
-% O(N) thời gian/bộ nhớ, gắn với cấu trúc dữ liệu cài đặt.
-\textit{[Ánh hoàn thiện.]}
+Gọi $M=HW$ là tổng số ô của lưới và $m=|V(T)|\le \lfloor H/2\rfloor\lfloor W/2\rfloor\le M/4$ là số ô thô trong cây khung.
+\begin{itemize}[noitemsep]
+  \item \textbf{Hạ độ phân giải (\texttt{downsample}):} cắt lát mảng Boolean $2\times 2$ bằng NumPy tốn $O(HW)$ thời gian và bộ nhớ.
+  \item \textbf{Tìm đoạn nối ($P_{\mathrm{pre}}$):} chỉ chạy khi $s$ nằm ngoài ô thô tự do; BFS trên lưới mịn duyệt tối đa $N$ ô nên tốn $O(N)\le O(HW)$.
+  \item \textbf{Dựng cây khung $T$:} mỗi ô thô trong $V(T)$ được thăm đúng một lần và xét tối đa $4$ láng giềng. Các chiến lược \texttt{dfs}, \texttt{bfs}, \texttt{dfs\_straight} dùng ngăn xếp/hàng đợi kết hợp tập băm \texttt{visited}, tốn $O(m)$ thời gian. Với \texttt{prim\_random}, mỗi cạnh kề ô thô tự do được đưa vào danh sách \texttt{frontier} tối đa một lần và rút ngẫu nhiên bằng hoán đổi cuối trong $O(1)$, nên tổng thời gian cũng là $O(m)$.
+  \item \textbf{Dựng $G_{\mathrm{sub}}$ và duyệt đường mở:} cấp phát bảng băm danh sách kề \texttt{adj} gồm $4m$ đỉnh (mỗi đỉnh $2$ láng giềng) tốn $O(m)$; bước duyệt đường mở đi qua đúng $4m$ đỉnh với chi phí $O(1)$ mỗi bước, tốn $O(m)$.
+\end{itemize}
+Tổng thời gian và bộ nhớ là $O(HW)$. Có thể viết $O(N)$ khi $N=\Theta(HW)$, tức thành phần liên thông của $s$ chiếm ít nhất một tỷ lệ dương cố định của toàn lưới. Phần dựng cây và chu trình tốn $O(m)$.
+Kết quả đo scaling thực nghiệm trên $N$ từ $32^2$ đến $256^2$ và profiling từng giai đoạn được trình bày ở mục~\ref{sec:e2-scaling}.
