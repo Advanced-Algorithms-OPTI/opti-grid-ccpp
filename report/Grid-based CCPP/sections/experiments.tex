@@ -59,7 +59,7 @@ ghép cặp (matched-pairs rank-biserial correlation)
   r_{\mathrm{rb}}=\frac{W_+-W_-}{W_++W_-}\in[-1,1],
 \]
 trong đó $W_+, W_-$ là tổng hạng của $|d_i|$ cho các hiệu ghép cặp dương và âm
-($d_i=a_i-b_i\ne 0$).
+($d_i=a_i-b_i\ne 0$). Khi có cặp hợp lệ nhưng tất cả các hiệu đều bằng 0 ($W_++W_-=0$), pipeline quy ước $r_{\mathrm{rb}}=0$ và $p=1$.
 Để kiểm soát sai số loại~I khi so sánh nhiều cặp, các giá trị $p$ được hiệu
 chỉnh bằng phương pháp Holm--Bonferroni bậc xuống ở mức ý nghĩa $\alpha=0{,}05$
 trong từng họ giả thuyết (mặc định \texttt{per\_config\_metric}: tất cả các

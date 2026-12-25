@@ -133,7 +133,7 @@ Căn lưới        & \texttt{aligned} ($16\times 16$)    & 100,00\% (0,00\%) & 
 \textbf{Phân tích kết quả.}
 Số liệu ở Bảng~\ref{tab:e3-stc-loss} và Hình~\ref{fig:e3-loss} chỉ ra ba cơ chế mất coverage đặc trưng của STC:
 \begin{itemize}[noitemsep]
-  \item \textbf{Hạ độ phân giải:} coverage giảm dần từ $96{,}44\%$ ($f=1$) xuống $88{,}20\%$ ($f=4$), rồi sụp đột ngột xuống $28{,}00\%$ ($\mathrm{IQR}=18{,}00\%$) ở $f=8$ (thậm chí chỉ còn $10{,}00\%$ ở $2/5$ seed) do các cửa ra vào bị thu hẹp còn một ô, làm đứt liên thông giữa các phòng trên lưới thô $G_c$.
+  \item \textbf{Hạ độ phân giải.} Coverage trung vị giảm từ $96{,}44\%$ ($f=1$) xuống $88{,}20\%$ ($f=4$) và còn $28{,}00\%$ ($f=8$, IQR bằng 18 điểm phần trăm). Ở $f=8$, cả 200 ô tự do vẫn liên thông. Cửa rộng hai ô có thể nằm vắt qua biên hai khối $2\times 2$ nên không tạo được lối đi trên lưới thô. Sau khi chỉ giữ các khối hoàn toàn tự do, $G_c$ có 7 thành phần liên thông. Ba seed vào thành phần 14 khối ($56/200=28\%$), hai seed vào thành phần 5 khối ($20/200=10\%$).
   \item \textbf{Sụp pha theo mật độ vật cản:} trên lưới $64\times 64$, coverage giảm từ $100\%$ ($d=0\%$) xuống $61{,}29\%$ ($d=10\%$) rồi rơi thẳng xuống $3{,}11\%$ ở $d=15\%$ và dưới $1\%$ ở $d\ge 20\%$. Nguyên nhân là xác suất một khối $2\times 2$ tự do hoàn toàn chỉ bằng $(1-d)^4$: tại $d=15\%$, tỷ lệ ô thô tự do tụt xuống $(0{,}85)^4\approx 52{,}2\%$, nằm dưới ngưỡng thấm (percolation threshold $\approx 59{,}3\%$) của lưới vuông hai chiều nên $G_c$ bị phân mảnh thành các cụm nhỏ rời rạc dù lưới mịn vẫn còn liên thông rộng ($N\approx 3\,464$).
   \item \textbf{Độ nhạy với dịch chuyển lưới:} trên cùng bản đồ $16\times 16$ ($224$ ô tự do), chỉ cần dịch vật cản $(+1,+1)$ khỏi biên $2\times 2$ là mỗi vật cản chạm thêm các khối $2\times 2$ xung quanh, làm mất ngay $64$ ô tự do (coverage giảm từ $100\%$ xuống $71{,}43\%$ ở cả $5/5$ seed; Hình~\ref{fig:e3-align}).
 \end{itemize}
@@ -141,7 +141,7 @@ Số liệu ở Bảng~\ref{tab:e3-stc-loss} và Hình~\ref{fig:e3-loss} chỉ r
 \begin{figure}[ht]
   \centering
   \includegraphics[width=.92\linewidth]{graphics/e3_stc_loss_curves.png}
-  \caption{Coverage của STC giảm theo hệ số hạ độ phân giải (trái) và theo mật độ vật cản ngẫu nhiên (phải) trong thí nghiệm E3.}
+  \caption{Coverage theo hệ số hạ độ phân giải (trái) và mật độ vật cản (phải). Đường biểu diễn trung bình của 5 seed, vùng tô trải từ giá trị nhỏ nhất đến lớn nhất. Bảng~\ref{tab:e3-stc-loss} dùng trung vị và IQR.}
   \label{fig:e3-loss}
 \end{figure}
 
@@ -163,22 +163,22 @@ Số liệu ở Bảng~\ref{tab:e3-stc-loss} và Hình~\ref{fig:e3-loss} chỉ r
 \label{sec:e4a-tree}
 
 \textbf{Thiết lập.}
-Thí nghiệm E4a (\path{experiments/e4a_tree.py}) so sánh bốn chiến lược dựng cây khung STC (\texttt{dfs}, \texttt{bfs}, \texttt{prim\_random}, \texttt{dfs\_straight}) trên cùng bộ instance $(A,s,seed)$ gồm lưới $32\times 32$ ở bốn mật độ vật cản ngẫu nhiên $d\in\{0\%, 2\%, 5\%, 10\%\}$, mỗi mức $30$ seed ($0$--$29$), tổng $480$ lượt chạy ($100\%$ hợp lệ, $0$ lỗi, $0$ timeout).
+Thí nghiệm E4a (\path{experiments/e4a_tree.py}) so sánh bốn chiến lược dựng cây khung STC (\texttt{dfs}, \texttt{bfs}, \texttt{prim\_random}, \texttt{dfs\_straight}) trên cùng bộ instance $(A,s,seed)$ gồm lưới $32\times 32$ ở bốn mật độ vật cản ngẫu nhiên $d\in\{0\%, 2\%, 5\%, 10\%\}$, mỗi mức $30$ seed báo cáo ($2001$--$2030$, theo cấu hình T12 ở Chương~4), tổng $480$ lượt chạy ($100\%$ hợp lệ, $0$ lỗi, $0$ timeout).
 Kiểm định ghép cặp dùng Wilcoxon signed-rank hai phía với hiệu chỉnh Holm--Bonferroni trên $m=6$ cặp trong từng họ \texttt{(cấu hình, metric)} ở mức $\alpha=0{,}05$.
 
 \begin{table}[ht]
 \centering
 \small
-\caption{E4a: trung vị (IQR) tổng số lần quay $T=T_{90}+T_{180}$ và coverage $\rho$ của bốn chiến lược cây khung trên lưới $32\times 32$ ($30$ seed/mật độ).}
+\caption{E4a: trung vị (IQR) tổng số lần quay $T=T_{90}+T_{180}$ và coverage $\rho$ của bốn chiến lược cây khung trên lưới $32\times 32$ ($30$ seed báo cáo $2001$--$2030$/mật độ).}
 \label{tab:e4a-tree}
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
 Mật độ & Coverage $\rho$ (chung) & \texttt{dfs\_straight} & \texttt{dfs} & \texttt{bfs} & \texttt{prim\_random} \\
 \midrule
-$0\%$  & 100,00\% (0,00\%)  &  \textbf{67,0} (1,75)  &  69,0 (5,00)  & 128,0 (23,00) & 437,5 (19,00) \\
-$2\%$  &  93,93\% (1,52\%)  & \textbf{162,0} (23,75) & 200,0 (42,25) & 204,5 (41,50) & 396,0 (15,50) \\
-$5\%$  &  85,38\% (3,39\%)  & \textbf{209,5} (21,00) & 253,5 (25,75) & 263,5 (40,75) & 346,0 (21,50) \\
-$10\%$ &  62,82\% (14,47\%) & \textbf{190,5} (35,25) & 202,5 (40,50) & 214,5 (43,50) & 232,0 (57,75) \\
+$0\%$  & 100,00\% (0,00\%)  &  \textbf{66,0} (3,00)  &  70,0 (22,50) & 124,5 (48,00) & 438,5 (24,50) \\
+$2\%$  &  94,33\% (1,90\%)  & \textbf{160,5} (28,25) & 205,5 (43,25) & 193,5 (44,75) & 398,5 (28,75) \\
+$5\%$  &  85,14\% (2,39\%)  & \textbf{215,0} (27,25) & 252,0 (25,75) & 258,0 (28,25) & 348,0 (21,50) \\
+$10\%$ &  61,41\% (23,45\%) & \textbf{184,5} (56,00) & 201,5 (67,00) & 210,0 (61,25) & 228,0 (76,75) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -186,9 +186,9 @@ $10\%$ &  62,82\% (14,47\%) & \textbf{190,5} (35,25) & 202,5 (40,50) & 214,5 (43
 \textbf{Kết quả và kiểm định thống kê.}
 \begin{itemize}[noitemsep]
   \item \textbf{Coverage bất biến theo chiến lược cây:} trên tất cả $120$ instance và cả $24$ phép so sánh cặp, bốn chiến lược cho \emph{chính xác cùng coverage} ($p_{\mathrm{Holm}}=1{,}0$, $r_{\mathrm{rb}}=0$). Kết quả khớp hoàn toàn với chứng minh ở mục~\ref{sec:stc-proof}: mọi cây khung trên cùng thành phần liên thông của $G_c$ đều đi qua đúng tập $4m$ ô con và có cùng độ dài $4m-1$, không lặp ô.
-  \item \textbf{\texttt{dfs\_straight} ít quay nhất ở mọi mật độ:} vượt trội có ý nghĩa thống kê trước cả ba chiến lược còn lại trên tất cả $4$ mức mật độ ($p_{\mathrm{Holm}}\le 0{,}0052$, $r_{\mathrm{rb}}\in[0{,}591;\,1{,}000]$). Tại $d=2\%$ và $d=5\%$, \texttt{dfs\_straight} giảm trung vị hiệu ghép cặp khoảng $40\text{--}43$ lượt quay so với \texttt{dfs} và \texttt{bfs} ($p_{\mathrm{Holm}}\le 1{,}04\times 10^{-5}$, $r_{\mathrm{rb}}\ge 0{,}983$).
-  \item \textbf{\texttt{prim\_random} quay nhiều nhất:} tệ hơn có ý nghĩa thống kê so với cả ba chiến lược còn lại ở mọi mật độ ($p_{\mathrm{Holm}}\le 3{,}33\times 10^{-5}$, $|r_{\mathrm{rb}}|\ge 0{,}966$). Trên lưới trống $0\%$, cây ngẫu nhiên rẽ nhánh liên tục tạo trung vị $437{,}5$ lần quay — gấp $6{,}5\times$ so với \texttt{dfs\_straight} ($67$).
-  \item \textbf{\texttt{dfs} so với \texttt{bfs}:} trên lưới trống $0\%$, \texttt{dfs} ít quay hơn rõ rệt so với \texttt{bfs} ($69$ so với $128$, $p_{\mathrm{Holm}}=1{,}04\times 10^{-5}$, $r_{\mathrm{rb}}=-0{,}970$) nhờ tạo các dải quét song song thay vì các lớp sóng đồng tâm. Tuy nhiên khi có vật cản ($d\in\{2\%, 5\%, 10\%\}$), khác biệt giữa \texttt{dfs} và \texttt{bfs} không còn ý nghĩa thống kê ($p_{\mathrm{Holm}}\ge 0{,}280$).
-  \item \textbf{Lưu ý ở mật độ $10\%$:} tổng lượt quay trung vị giảm nhẹ so với mức $5\%$ ($190{,}5$ so với $209{,}5$ ở \texttt{dfs\_straight}) không phải vì đường thẳng hơn, mà vì thành phần thô thu hẹp mạnh (coverage tụt từ $85{,}38\%$ xuống $62{,}82\%$, đường đi ngắn hơn).
+  \item \textbf{\texttt{dfs\_straight} ít quay nhất ở mọi mật độ:} vượt trội có ý nghĩa thống kê trước cả ba chiến lược còn lại trên tất cả $4$ mức mật độ ($p_{\mathrm{Holm}}\le 2{,}16\times 10^{-5}$, $r_{\mathrm{rb}}\in[0{,}959;\,1{,}000]$). Tại $d=2\%$ và $d=5\%$, \texttt{dfs\_straight} giảm trung vị hiệu ghép cặp $24\text{--}44{,}5$ lượt quay so với \texttt{dfs} và \texttt{bfs} ($p_{\mathrm{Holm}}\le 1{,}04\times 10^{-5}$, $r_{\mathrm{rb}}\ge 0{,}959$).
+  \item \textbf{\texttt{prim\_random} quay nhiều nhất:} tệ hơn có ý nghĩa thống kê so với cả ba chiến lược còn lại ở mọi mật độ ($p_{\mathrm{Holm}}\le 1{,}64\times 10^{-5}$, $|r_{\mathrm{rb}}|\ge 0{,}983$). Trên lưới trống $0\%$, cây ngẫu nhiên rẽ nhánh liên tục tạo trung vị $438{,}5$ lần quay — gấp $6{,}6\times$ so với \texttt{dfs\_straight} ($66$).
+  \item \textbf{\texttt{dfs} so với \texttt{bfs}:} \texttt{dfs} ít quay hơn có ý nghĩa thống kê ở lưới trống $0\%$ ($70$ so với $124{,}5$, trung vị hiệu ghép cặp $-50{,}5$, $p_{\mathrm{Holm}}=3{,}87\times 10^{-4}$, $r_{\mathrm{rb}}=-0{,}742$) và ở mật độ $10\%$ ($201{,}5$ so với $210$, trung vị hiệu ghép cặp $-6{,}5$, $p_{\mathrm{Holm}}=6{,}60\times 10^{-4}$, $r_{\mathrm{rb}}=-0{,}737$). Ở hai mật độ trung gian $2\%$ và $5\%$, khác biệt giữa \texttt{dfs} và \texttt{bfs} không có ý nghĩa thống kê ($p_{\mathrm{Holm}}=0{,}233$ và $0{,}333$).
+  \item \textbf{Lưu ý ở mật độ $10\%$:} tổng lượt quay trung vị giảm nhẹ so với mức $5\%$ ($184{,}5$ so với $215{,}0$ ở \texttt{dfs\_straight}) không phải vì đường thẳng hơn, mà vì thành phần thô thu hẹp mạnh (coverage tụt từ $85{,}14\%$ xuống $61{,}41\%$, đường đi ngắn hơn).
 \end{itemize}
-Từ kết quả E4a, \texttt{dfs\_straight} được chọn làm cây khởi tạo (baseline) cho phần mở rộng tối ưu cây khung giảm số lần quay ở Chương~6.
+Từ kết quả E4a, \texttt{dfs\_straight} được chọn làm cây khởi tạo (baseline) cho phần mở rộng tối ưu cây khung giảm số lần quay ở mục~\ref{sec:ext-turn-opt}.
