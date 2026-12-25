@@ -102,11 +102,12 @@ def test_file_family_maps_to_the_downsample_factor(tmp_path):
     assert np.count_nonzero(halved.grid) > 0 and halved.grid[halved.start]
 
 
-def test_check_reports_a_missing_map_file(tmp_path, capsys):
+@pytest.mark.parametrize("map_path", ["data/not-there.map", r"data\not-there.map"])
+def test_check_reports_a_missing_map_file(tmp_path, capsys, map_path):
     path = write_config(
         tmp_path,
         families=[{"name": "room", "kind": "file",
-                   "levels": [{"output": 64, "path": "data/not-there.map", "factor": 1}]},
+                   "levels": [{"output": 64, "path": map_path, "factor": 1}]},
                   {"name": "random", "kind": "random", "density": 0.2}],
     )
     problems = benchmarks.check(benchmarks.load(path), build=False)
@@ -121,6 +122,8 @@ def test_runner_rows_of_different_sizes_never_share_an_instance_key():
 
 def test_a_level_whose_grid_does_not_match_its_output_is_rejected():
     family = next(f for f in benchmarks.load().families if f.name == "maze")
+    if not family.level(128).path.is_file():
+        pytest.skip("MovingAI maps not downloaded; see docs/benchmarks.md")
     wrong = benchmarks.Family("maze", "file", levels=(benchmarks.Level(64, family.level(64).path, 1),))
     with pytest.raises(ValueError, match=r"expected \(64, 64\), got \(128, 128\)"):
         benchmarks.make_instance(wrong, 64, 2001)

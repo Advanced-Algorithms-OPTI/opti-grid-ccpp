@@ -181,7 +181,10 @@ def _parse_level(name: str, raw) -> Level:
         raise ValueError(f"{name}: each level needs output in {VALID_OUTPUTS} and an integer factor >= 1")
     if not isinstance(raw.get("path"), str):
         raise ValueError(f"{name}: each level needs a path")
-    return Level(output, ROOT / raw["path"], factor)
+    # Configs may be authored on either Windows or POSIX. Normalize both
+    # separator styles before resolving against the repository root.
+    relative_path = Path(raw["path"].replace("\\", "/"))
+    return Level(output, ROOT / relative_path, factor)
 
 
 def _require_list(raw: dict, key: str) -> list:
@@ -192,7 +195,7 @@ def _require_list(raw: dict, key: str) -> list:
 
 
 def _relative(path: Path) -> str:
-    return str(path.relative_to(ROOT))
+    return path.relative_to(ROOT).as_posix()
 
 
 def check(benchmarks: Benchmarks, build: bool) -> list[str]:
