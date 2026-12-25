@@ -1,8 +1,11 @@
 \chapter{Thiết kế thực nghiệm}
-\section{Benchmark, instance và cách chọn start}
-% MovingAI/random maps, độ phân giải, seed; tách tuning và tập báo cáo.
-Bộ benchmark được khai báo trong \path{configs/benchmarks.yaml} và nạp bằng \path{experiments/benchmarks.py}. Một instance là bộ ba (họ bản đồ, cạnh lưới, seed).
-Có năm họ, mỗi họ ba hoặc hai cạnh, tổng cộng $14$ cấu hình (Bảng~\ref{tab:benchmark}).
+\label{chap:design}
+\section{Bản đồ, độ phân giải và điểm xuất phát}
+E1 và E4b dùng 14 cấu hình trong \path{configs/benchmarks.yaml}.
+Một instance được xác định bởi họ bản đồ, cạnh lưới đầu ra và seed.
+Nhóm dùng bốn tệp \href{https://movingai.com/benchmarks/mapf/}{MovingAI MAPF}
+và ba họ ngẫu nhiên. Với mỗi họ ngẫu nhiên, xác suất một ô là vật cản
+lần lượt bằng $10\%$, $20\%$ hoặc $30\%$.
 \begin{table}[ht]
 \centering
 \small
@@ -18,55 +21,69 @@ random 10\%, 20\%, 30\% & sinh theo seed & sinh theo seed & sinh theo seed \\
 \bottomrule
 \end{tabular}
 \end{table}
-Bản đồ room và maze lấy từ bộ MAPF của MovingAI. Ta không dùng bản đồ $512\times512$ hạ độ phân giải, vì luật «ô thô tự do khi mọi ô nguồn tự do» xóa các cửa rộng một ô:
-phòng bị tách thành nhiều phần rời và mỗi instance chỉ còn một phòng. Ở kích thước gốc cả bốn tệp bản đồ đều có một thành phần liên thông; \texttt{maze-128-128-10} hạ một nửa vẫn một thành phần ($3\,309$ ô).
-MovingAI không có room $128\times128$ nên \texttt{room} chỉ có hai cạnh.
-Mỗi cấu hình có $10$ seed tuning ($1001$ đến $1010$) dùng để chỉnh tham số và $30$ seed báo cáo ($2001$ đến $2030$) chỉ dùng cho số liệu cuối; hai tập rời nhau và đều ghi tường minh trong tệp cấu hình, nên cả bộ là $140$ instance tuning và $420$ instance báo cáo.
-Với bản đồ file seed chỉ đổi ô xuất phát và phần ngẫu nhiên của thuật toán; với bản đồ random mỗi seed là một bản đồ riêng.
-\section{Metric và evaluator}
-% valid, coverage, length, turns90, turns180, overlap; cùng mẫu số coverage.
-\textit{[Hiếu hoàn thiện theo định nghĩa metric thống nhất của nghiên cứu.]}
-\section{Quy trình chạy và thống kê}
-% Runtime chỉ đo planner; lặp 5 lần; median/IQR; Wilcoxon ghép cặp + Holm.
-Mỗi instance--biến thể được chạy độc lập trên cùng bản đồ tham chiếu và vị trí
-xuất phát. Planner nhận một bản sao của bản đồ để bảo toàn đầu vào dùng cho
-đánh giá; coverage, độ dài, lượt quay và overlap được tính từ đường đi bằng
-cùng một bộ định nghĩa metric. Thời gian được đo trong một lượt lập kế hoạch
-riêng, không bao gồm sinh bản đồ. Khi một lượt phát sinh ngoại lệ hoặc đường
-đi không hợp lệ, trạng thái lỗi được lưu cho lượt đó, batch tiếp tục các lượt
-còn lại và lượt lỗi bị loại khỏi phép so sánh ghép cặp liên quan. Với STC,
-đường đi hợp lệ có coverage dưới 1 vẫn được giữ để đo mức độ phủ, do STC có
-thể bỏ các ô ở mép lẻ theo định nghĩa trong phần STC của Chương~3. Riêng
-trong E4c và thí nghiệm A* có phạt quay, BA* phải phủ hết thành phần liên
-thông chứa start; lượt BA* có coverage dưới 1 được ghi là
-\texttt{coverage\_incomplete} và loại khỏi phép so sánh.
 
-\textbf{Pipeline thống kê (\path{src/stats/pipeline.py}).}
-Từ tệp CSV đầu ra của runner, mỗi tổ hợp (cấu hình, thuật toán, metric) được
-tóm tắt bằng trung vị, hai tứ phân vị $Q_1, Q_3$ và khoảng tứ phân vị
-$\mathrm{IQR}=Q_3-Q_1$ tính trên các lượt hợp lệ (\texttt{valid=true}, không
-lỗi và không timeout); số lượt không hợp lệ, lỗi và timeout được thống kê
-tách biệt thay vì gộp vào dữ liệu metric.
-Khi so sánh hai thuật toán trên cùng cấu hình và metric, pipeline ghép cặp
-nghiêm ngặt 1--1 theo khóa instance \texttt{(family, resolution, seed)} đồng
-thời kiểm tra trùng khớp ô xuất phát \texttt{start}; bất kỳ instance nào thiếu
-giá trị hoặc không hợp lệ ở ít nhất một phía đều bị loại khỏi cặp kiểm định và
-được ghi nhận riêng.
-Trên tập các cặp hợp lệ, ta dùng kiểm định Wilcoxon signed-rank hai phía
-(\texttt{zero\_method="wilcox"}) kết hợp cỡ hiệu ứng tương quan hạng song chuỗi
-ghép cặp (matched-pairs rank-biserial correlation)
-\[
-  r_{\mathrm{rb}}=\frac{W_+-W_-}{W_++W_-}\in[-1,1],
-\]
-trong đó $W_+, W_-$ là tổng hạng của $|d_i|$ cho các hiệu ghép cặp dương và âm
-($d_i=a_i-b_i\ne 0$). Khi có cặp hợp lệ nhưng tất cả các hiệu đều bằng 0 ($W_++W_-=0$), pipeline quy ước $r_{\mathrm{rb}}=0$ và $p=1$.
-Để kiểm soát sai số loại~I khi so sánh nhiều cặp, các giá trị $p$ được hiệu
-chỉnh bằng phương pháp Holm--Bonferroni bậc xuống ở mức ý nghĩa $\alpha=0{,}05$
-trong từng họ giả thuyết (mặc định \texttt{per\_config\_metric}: tất cả các
-cặp thuật toán trong cùng một cấu hình và một metric, hoặc cấu hình rõ
-\texttt{per\_metric}/\texttt{all} tùy thí nghiệm).
-\section{Môi trường và khả năng tái lập}
-% CPU/RAM/OS/Python/thư viện, commit, lệnh chạy, cấu hình seed.
-\textit{[Hiếu và Cường hoàn thiện.]}
+Trong CSV, \texttt{family} gồm tên họ và cạnh đầu ra, còn
+\texttt{resolution} ghi hệ số hạ mẫu $f$. Chỉ khối nguồn $f\times f$
+đủ kích thước và hoàn toàn tự do mới cho một ô tự do. Bỏ phần dư ở
+mép dưới và phải. Vì vậy \texttt{maze-64} có $f=2$, còn \texttt{maze-128}
+có $f=1$. Cả hai dùng cùng tệp gốc. Giữ kích thước gốc của bản đồ phòng
+giúp bảo toàn cửa rộng một ô. Bộ MAPF đã chọn không có phòng cạnh 128.
 
-% Kết quả và so sánh được trình bày trong chương kế tiếp.
+Mỗi cấu hình có 10 seed tinh chỉnh (1001--1010) và 30 seed báo cáo
+(2001--2030). Chỉ 420 instance báo cáo tham gia E1. Với mỗi seed, nhóm
+chọn đều $s$ trong các ô nhỏ thuộc khối $2\times2$ tự do căn từ $(0,0)$.
+Nếu không có khối phù hợp, chọn đều trong $F$. Không thể chọn $s$ khi
+$F$ rỗng. Trên bản đồ ngẫu nhiên, seed còn quyết định vật cản.
+Trên bản đồ cố định, hai seed có thể chọn cùng $s$. Cả \texttt{room-32}
+và \texttt{maze-32} chỉ có 27 điểm xuất phát phân biệt trong 30 lượt.
+Khi diễn giải kiểm định trên hai bản đồ này cần tính đến việc lặp đầu vào.
+
+\section{Thuật toán và bộ đánh giá độc lập}
+E1 dùng STC với cây DFS, Wavefront B với đích xa nhất, nhãn cao và thứ
+tự Bắc, Đông, Nam, Tây khi hòa, cùng BA* chọn frontier theo khoảng cách
+Euclid và dùng A* với heuristic Manhattan. Hai mốc đối chứng là
+Boustrophedon dừng khi hết bước quét và Greedy nearest dùng BFS khi kẹt.
+
+Mỗi thuật toán nhận bản sao của cùng lưới $A$, cùng $s$ và cùng seed.
+Hàm \texttt{evaluate} trong \path{src/eval/} kiểm tra đường trả về trên bản gốc $A$,
+kể cả khi thuật toán đã sửa bản sao. Đường phải bắt đầu ở $s$, chỉ gồm tọa
+độ nguyên trên ô tự do và mỗi bước có khoảng cách Manhattan bằng 1.
+BFS từ $s$ xác định mẫu số $N$ trên lưới đầu vào của thuật toán, kể cả
+các ô STC loại khi dựng lưới thô.
+
+Với đường hợp lệ, bộ đánh giá tính $\rho,L,T_{90},T_{180},\omega$
+theo Bảng~\ref{tab:ccpp-metrics}. E1 cộng $T_{90}+T_{180}$ trên từng
+đường trước khi lấy trung vị. Mọi bước nối và quay lui đều tính vào
+đường đi. E1 giữ cả đường hợp lệ có $\rho<1$ để đo phần bỏ sót.
+Riêng E4c và thí nghiệm A* phạt quay yêu cầu BA* phủ đủ, nên loại lượt
+có trạng thái \texttt{coverage\_incomplete} khỏi so sánh.
+
+\section{Quy trình đo và thống kê}
+\textbf{Thời gian.} E1 dùng \texttt{perf\_counter} chỉ quanh lời gọi
+\texttt{plan}. Mỗi dòng ghi trung vị năm lần đo, không tính thời gian
+tạo bản đồ, sao chép hay chấm điểm. Ngân sách 90 giây mỗi dòng bao gồm
+cả năm lần gọi và đánh giá. Khi có lỗi hoặc quá hạn, runner lưu trạng
+thái rồi tiếp tục. Các trường chưa đo để trống, tách biệt với số 0.
+Bộ nhớ đỉnh là RSS của tiến trình con trước khi chấm, gồm cả bộ nhớ nền.
+
+\textbf{Thống kê.} Với mỗi cấu hình, thuật toán và chỉ số,
+\path{src/stats/pipeline.py} tính trung vị và $\mathrm{IQR}=Q_3-Q_1$
+trên các giá trị đo hợp lệ. Đường sai, lỗi và lượt quá hạn được đếm
+riêng. Hai thuật toán ghép theo \texttt{(family, resolution, seed)} và
+phải cùng $s$. Loại cặp thiếu giá trị hợp lệ ở một trong hai phía.
+
+Kiểm định Wilcoxon signed-rank hai phía bỏ các hiệu bằng 0. Với hiệu
+$d_i=a_i-b_i$, gọi $W_+$ và $W_-$ là tổng hạng của $|d_i|$ ứng với
+hiệu dương và âm. Cỡ hiệu ứng tương quan hạng song chuỗi là
+$r_{\mathrm{rb}}=(W_+-W_-)/(W_++W_-)$. Nếu mọi cặp đều hòa,
+quy ước $p=1$ và $r_{\mathrm{rb}}=0$. E1 hiệu chỉnh Holm ở mức
+$\alpha=0{,}05$ cho từng nhóm 10 cặp thuật toán trong cùng một cấu hình
+và một chỉ số, tổng cộng $14\times5\times10=700$ phép so sánh.
+
+\section{Môi trường đo}
+Ngày 24/12/2026, sáu tiến trình chạy E1 trên Apple M1 Pro (8 lõi,
+16 GiB RAM, macOS 26.6.2 arm64, Python 3.13.2) trong $229{,}76$ giây.
+Đây là thời gian hoàn tất cả lô. Các bảng E1 dùng thời gian lập kế hoạch
+từng dòng, quy đổi từ giây sang mili giây. E2 chạy trên máy Windows riêng.
+Không ghép thời gian từ hai máy để xếp hạng. Phụ lục~\ref{app:reproduce}
+ghi các phiên bản thư viện và lệnh tái lập.

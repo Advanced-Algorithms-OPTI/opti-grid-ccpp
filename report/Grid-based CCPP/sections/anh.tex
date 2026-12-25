@@ -79,7 +79,7 @@ Do đó mọi đỉnh $v\in V_{\mathrm{sub}}$ đều có bậc đúng bằng $2$
 \textbf{Tính đơn chu trình (single cycle).}
 Ta chứng minh bằng quy nạp theo số ô thô $m=|V(T)|\ge 1$ rằng $G_{\mathrm{sub}}$ là đúng một chu trình đơn độ dài $4m$:
 \begin{itemize}[noitemsep]
-  \item \emph{Cơ sở ($m=1$):} Ô thô duy nhất không có cạnh cây nào, nên bốn ô con $\mathrm{TL}\text{--}\mathrm{TR}\text{--}\mathrm{BR}\text{--}\mathrm{BL}\text{--}\mathrm{TL}$ tạo thành một chu trình đơn độ dài $4$.
+  \item \emph{Cơ sở ($m=1$):} Bốn ô con $\mathrm{TL}\text{--}\mathrm{TR}\text{--}\mathrm{BR}\text{--}\mathrm{BL}\text{--}\mathrm{TL}$ tạo thành một chu trình đơn độ dài $4$.
   \item \emph{Bước quy nạp:} Giả sử mệnh đề đúng với mọi cây có $m-1$ ô thô. Với cây $T$ có $m\ge 2$ đỉnh, chọn một lá $v$ nối với đỉnh $u\in V(T)\setminus\{v\}$ bằng cạnh cây duy nhất $e_{uv}$. Theo giả thiết quy nạp, $T'=T\setminus\{v\}$ sinh ra một chu trình đơn đi qua $4(m-1)$ ô con, còn riêng ô thô $v$ có một chu trình đơn độ dài $4$. Khi thêm cạnh $e_{uv}$, quy tắc nối xóa đúng một cạnh biên trong của $u$ và một cạnh biên trong đối diện của $v$, thay bằng hai cạnh song song băng qua $e_{uv}$. Phép nối này hợp nhất hai chu trình rời thành đúng một chu trình đơn duy nhất đi qua tất cả $4m$ ô con.
 \end{itemize}
 
@@ -88,7 +88,7 @@ Khi $s$ thuộc ô thô tự do ($|P_{\mathrm{pre}}|=1$), đường mở $P_{\ma
 Khi phải có đoạn nối $P_{\mathrm{pre}}$ gồm $L_{\mathrm{pre}}\ge 1$ bước, mọi ô của $P_{\mathrm{pre}}$ trừ điểm cuối $e$ đều nằm ngoài các ô thô tự do (vì BFS dừng ngay tại ô con tự do đầu tiên gặp được), nên không trùng lặp với $V_{\mathrm{sub}}\setminus\{e\}$; do đó đường đi vẫn giữ $\omega=0$, $U=L_{\mathrm{pre}}+4m$ và $L=L_{\mathrm{pre}}+4m-1$.
 
 \textbf{Completeness và giới hạn coverage.}
-Khác với Wavefront B hay BA*, STC \emph{không đầy đủ} trên lưới mịn $G$: nó chỉ đảm bảo phủ $100\%$ tập $4m$ ô con thuộc thành phần liên thông của $r_c$ trên lưới thô $G_c$~\citep{gabriely2001stc}.
+STC \emph{không đầy đủ} trên lưới mịn $G$: nó chỉ đảm bảo phủ $100\%$ tập $4m$ ô con thuộc thành phần liên thông của $r_c$ trên lưới thô $G_c$~\citep{gabriely2001stc}.
 Coverage $\rho=U/N$ bị giảm mạnh trong ba tình huống: (i) $H$ hoặc $W$ lẻ làm bỏ mép lưới; (ii) vật cản nhỏ hoặc không căn theo biên $2\times 2$ làm loại bỏ cả khối $2\times 2$ dù tối đa 3 ô còn lại vẫn tự do; và (iii) cửa hẹp hoặc hành lang rộng một ô làm đứt liên thông trên $G_c$ dù vẫn liên thông trên $G$.
 Ảnh hưởng định lượng của ba nguyên nhân này được khảo sát trong thí nghiệm E3 (mục~\ref{sec:e3-stc-loss}).
 

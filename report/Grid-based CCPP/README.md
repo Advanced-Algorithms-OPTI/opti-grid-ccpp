@@ -1,6 +1,6 @@
-# Mẫu báo cáo OPTI — Chủ đề 6
+# Báo cáo OPTI — Chủ đề 6
 
-Báo cáo LaTeX tiếng Việt dùng mẫu HCMUT, phông chữ Unicode và lớp tài liệu `report`. Mỗi chương bắt đầu ở trang mới. Tệp chính là [report.tex](report.tex). [Bản PDF xem trước](report.pdf) còn các mục chờ thành viên hoàn thiện.
+Báo cáo LaTeX tiếng Việt dùng mẫu HCMUT, phông chữ Unicode và lớp tài liệu `report`. Mỗi chương bắt đầu ở trang mới. Tệp chính là [report.tex](report.tex). [Bản PDF tích hợp](report.pdf) gồm tám chương và ba phụ lục. Trước khi nộp, nhóm cần xác nhận tỷ lệ đóng góp, thời lượng video thực tế và phạm vi khai báo AI ở Phụ lục A.
 
 ## Phân công
 
@@ -11,16 +11,24 @@ Báo cáo LaTeX tiếng Việt dùng mẫu HCMUT, phông chữ Unicode và lớp
 | 3 | Thuật toán và phân tích | Ánh (STC), Long (Wavefront và baseline), Cường (A* và BA*) |
 | 4 | Thiết kế thực nghiệm | Hiếu phối hợp với Long (benchmark) và Ánh (thống kê) |
 | 5 | Kết quả thực nghiệm và so sánh | Hiếu (E1, E6), Ánh (E2, E3, E4a), Long (E4b, E5), Cường (E4c và profiling BA*) |
-| 6 | Mở rộng và cải tiến | Ánh, Cường nếu thực hiện |
+| 6 | Mở rộng và cải tiến | Ánh và Cường |
 | 7 | Kết luận và hạn chế | Hiếu |
 | 8 | Tài liệu tham khảo | Cường |
+| A–C | Phân công, tái lập và bảng E1 đầy đủ | Hiếu |
 
-## Cách dùng
+## Tạo lại bảng và biểu đồ E1
 
-1. Kiểm tra thông tin giảng viên, ngày nộp và thành viên trong `report.tex`.
-2. Viết phần được giao trong `sections/`. Thống nhất với nhóm trước khi đổi thứ tự ghép chương trong tệp chính.
-3. Thay các ghi chú và phần giữ chỗ bằng nội dung, chứng minh và số liệu thực tế trước khi nộp. Độ dài gợi ý cho toàn báo cáo là 15–25 trang.
-4. Đặt hình trong `graphics/`, thêm chú thích, nhãn và nguồn. Ghi tài liệu tham khảo vào `ccpp.bib`.
+Bản LaTeX có sẵn hình và bảng trong `generated/`, có thể biên dịch độc lập.
+Từ gốc repo, trong môi trường ảo đã cài `requirements.txt`, chạy các lệnh sau để sinh lại từ [CSV gốc](../../results/e1.csv).
+
+```sh
+python -m scripts.e1_tables
+python -m scripts.e1_latex
+```
+
+Lệnh đầu tạo thống kê và năm biểu đồ trong `results/e1/`. Lệnh sau tạo bảng ví dụ, bảng Wilcoxon, biểu đồ hiệu theo cặp và hai bảng đầy đủ của Phụ lục C. Mỗi bảng giữ riêng từng cấu hình, kể cả `maze-64` có hệ số hạ mẫu 2. Kiểm định lấy hiệu Wavefront B trừ BA* và hiệu chỉnh Holm trên cả 10 cặp mỗi cấu hình và chỉ số.
+
+Phần diễn giải dựa trên 30 quan sát hợp lệ mỗi nhóm. Nếu thiếu mẫu, lệnh tạo LaTeX dừng để tránh ghi sai cỡ mẫu. Khi thay bộ đo, đối chiếu lại nội dung, bảng và metadata trong [JSON gốc](../../results/e1.json). Xem [quy trình E1/E6](../../docs/e1_e6.md) và Phụ lục B để chạy lại. E6 dùng các đường đi của E1.
 
 ## Tái lập bảng cận dưới ở mục 2.3 (T31)
 

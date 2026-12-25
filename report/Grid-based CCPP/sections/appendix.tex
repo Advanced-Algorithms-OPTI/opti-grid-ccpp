@@ -1,0 +1,140 @@
+\begingroup
+\small\singlespacing
+\setlength{\parskip}{2pt}
+\chapter{Phân công và đóng góp}
+\label{app:team}
+
+\begin{table}[!ht]
+\centering
+\caption{Phân công chính theo mã nguồn, nội dung báo cáo và kế hoạch video.}
+\label{tab:work}
+\begin{spacing}{1.1}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.19\linewidth}*{3}{>{\raggedright\arraybackslash}X}@{}}
+\toprule
+Thành viên & Mã nguồn & Báo cáo & Video dự kiến \\
+\midrule
+Dương Minh Hiếu \newline 2670280 &
+Lưới, bộ đánh giá, runner, E1 và cận dưới &
+Chương 2, 4 và 7, E1, E6, phụ lục và tổng hợp &
+Mở đầu, mô hình, độ khó, thiết lập, so sánh và kết luận \\
+\midrule
+Đỗ Nguyễn Hưng Long \newline 2670323 &
+Benchmark, Wavefront, hai baseline và bộ giải chính xác &
+Chương 1, Wavefront, các baseline, E4b và E5 &
+Nghiên cứu liên quan, Wavefront và khoảng cách tới tối ưu \\
+\midrule
+Đỗ Ngọc Ánh \newline 2670253 &
+STC, thống kê và tối ưu cây khung &
+STC, kiểm định, E2, E3, E4a và tối ưu cây &
+Chứng minh STC, ảnh hưởng cây và giảm lượt quay \\
+\midrule
+Lưu Chí Cường \newline 2670811 &
+A*, BA*, A* phạt quay và trực quan hóa &
+A*, BA*, E4c, phạt quay, mẫu báo cáo và tài liệu tham khảo &
+BA*, quay lui bằng A*, E4c và minh họa đường đi \\
+\bottomrule
+\end{tabularx}
+\end{spacing}
+\end{table}
+
+\begin{table}[!ht]
+\centering
+\caption{Tỷ lệ ghi trong bảng phân công và thời lượng theo kịch bản.}
+\label{tab:shares}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Thành viên & Đóng góp dự kiến & Thời lượng dự kiến (phút) \\
+\midrule
+Dương Minh Hiếu & 25\% & 6,5 \\
+Đỗ Nguyễn Hưng Long & 25\% & 5,0 \\
+Đỗ Ngọc Ánh & 25\% & 6,0 \\
+Lưu Chí Cường & 25\% & 5,5 \\
+\midrule
+Tổng & 100\% & 23,0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:shares} dùng số liệu kế hoạch. Việc xác nhận tỷ lệ của cả
+bốn thành viên và đối chiếu thời lượng video cuối cùng còn chờ hoàn tất.
+
+\textbf{Khai báo sử dụng AI.}
+Trong phần tổng hợp báo cáo, Dương Minh Hiếu sử dụng OpenAI Codex để
+tra cứu tài liệu, đối chiếu mã và số liệu, viết mã sinh bảng và biểu đồ,
+soạn thảo và biên tập LaTeX, biên dịch và kiểm tra PDF. Số liệu E1 lấy
+từ đầu ra thực nghiệm lưu trong kho mã. Khai báo này chỉ bao gồm phạm
+vi sử dụng đã ghi nhận khi tổng hợp báo cáo.
+
+\chapter{Tái lập thực nghiệm}
+\label{app:reproduce}
+
+\textbf{Dữ liệu và môi trường.}
+Bản mã tại \texttt{da5fe61} chứa kết quả E1 đã tích hợp ở
+\texttt{5c5bd8d}. Giữ cùng cặp \path{results/e1.csv} và
+\path{results/e1.json}. Tệp JSON ghi Python 3.13.2, NumPy 2.5.5,
+SciPy 1.18.1, Matplotlib 3.11.2, python-dateutil 2.9.0.post0,
+NetworkX 3.7, OR-Tools 9.15.6755, pytest 8.4.2 và PyYAML 6.0.4.
+Tệp \path{requirements.txt} quy định khoảng phiên bản. Khi đo lại thời
+gian cần đối chiếu cả phiên bản, máy và số tiến trình ở Chương~\ref{chap:design}.
+
+\textbf{Tạo lại bảng E1 mà không chạy thuật toán.}
+Từ gốc kho mã, trên macOS hoặc Linux, chạy các lệnh sau. Lệnh cuối
+tạo các tệp LaTeX và biểu đồ trong thư mục \path{generated/} của báo cáo.
+\begin{small}
+\begin{verbatim}
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pytest -q
+python -m scripts.e1_tables
+python -m scripts.e1_latex
+\end{verbatim}
+\end{small}
+\textbf{Đo lại.} Tải bốn tệp ở Bảng~\ref{tab:benchmark} vào
+\path{data/mapf/} theo \path{docs/benchmarks.md}. Dùng thư mục đầu ra
+riêng để giữ số đo gốc. E6 sử dụng kết quả E1 và các tài liệu đã dẫn.
+\begin{small}
+\begin{verbatim}
+python -m experiments.benchmarks --check --build
+python -m experiments.e1_main --jobs 6 --output results/recheck.csv
+python -m scripts.e1_tables --input results/recheck.csv \
+    --output-dir results/recheck
+\end{verbatim}
+\end{small}
+\textbf{Các phép đo khác.} Chạy trong bản sao của kho mã vì các lệnh sau
+ghi lại kết quả. E4a và tối ưu cây cần truyền tường minh các seed báo cáo.
+\begin{small}
+\begin{verbatim}
+python -m experiments.t31
+python -m experiments.e2_scaling --algos stc bastar
+python -m experiments.e3_stc_loss
+python -m experiments.e4a_tree --seeds {2001..2030}
+python -m experiments.e4a_turn_opt --seeds {2001..2030}
+python -m experiments.e4b_wavefront
+python -m experiments.e4c_bastar
+python -m experiments.e4c_turn_astar
+python -m experiments.e5_gap
+\end{verbatim}
+\end{small}
+
+\clearpage
+\endgroup
+\renewcommand{\arraystretch}{1.02}
+\chapter{Bảng kết quả đầy đủ của E1}
+\label{app:e1}
+Mỗi dòng gồm trung vị (IQR) của 30 seed. Hậu tố là cạnh đầu ra.
+Chỉ \texttt{maze-64} dùng $f=2$. Cột thời gian tính bằng mili giây.
+\begin{table}[!ht]
+\centering
+\caption{E1. Bản đồ MovingAI và hai lưới ngẫu nhiên đầu tiên.}
+\eOneTable{e1_first}
+\end{table}
+
+\clearpage
+\begin{table}[!ht]
+\centering
+\caption{E1. Bảy cấu hình ngẫu nhiên còn lại, 30 seed mỗi dòng.}
+\eOneTable{e1_second}
+\end{table}

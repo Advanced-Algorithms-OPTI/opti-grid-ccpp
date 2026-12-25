@@ -9,7 +9,7 @@ trong khi giữ chi phí thấp \citep{choset2001coverage,galceran2013survey}. B
 trên lưới ô vuông với bản đồ tĩnh, biết trước và robot chiếm một ô (định nghĩa ở Chương~\ref{chap:ccpp}).
 
 Ba mục tiêu mâu thuẫn nhau: phủ đủ mọi ô tới được, đi ngắn, và ít quay. Phủ đủ không tự có
-khi thuật toán chỉ đi tới ô chưa thăm. Đi ngắn gần bằng đường Hamilton, vốn NP-khó trên lưới
+khi thuật toán chỉ đi tới ô chưa thăm. Tìm đường phủ đủ ngắn nhất là bài toán NP-khó trên lưới
 (mục~\ref{sec:ccpp-hardness}). Ít quay quan trọng với robot thật vì mỗi lần quay tốn thời gian và năng lượng.
 Vì vậy mỗi thuật toán dưới đây là một cách đánh đổi, không có thuật toán thắng ở mọi mục tiêu.
 
@@ -17,50 +17,46 @@ Vì vậy mỗi thuật toán dưới đây là một cách đánh đổi, khôn
 Ba thuật toán được so sánh, cùng hai baseline do nhóm tự dựng làm mốc.
 
 \textbf{STC} (Spanning Tree Coverage) \citep{gabriely2001stc} chia lưới thành các khối $2\times2$, dựng cây khung
-trên các khối và đi quanh cây đó. Đường đi không lặp ô ở mức khối nên overlap rất thấp, nhưng chỉ phủ các ô
-nằm trong khối $2\times2$ hoàn toàn tự do. Ô ở mép lẻ hoặc cạnh vật cản bị bỏ sót, nên coverage dưới 100\%
+trên các khối và đi quanh cây đó. Đường phủ không lặp ô nhỏ. Khi xuất phát trong một khối tự do, STC chỉ phủ các ô
+nằm trong thành phần thô chứa khối đó. Ô ở mép lẻ hoặc cạnh vật cản có thể bị bỏ sót, nên độ phủ có thể dưới 100\%
 trên bản đồ có vật cản (xem Hình~\ref{fig:ccpp-coarse} và Bảng~\ref{tab:e5-gap}).
 
 \textbf{Wavefront} \citep{zelinsky1993wavefront} gán mỗi ô một nhãn là khoảng cách tới một ô đích rồi đi theo
-nhãn. Việc dùng trường khoảng cách làm cho thuật toán đơn giản và có thể tính offline với chi phí tuyến tính, nhưng
+nhãn. Có thể tạo trường nhãn trong thời gian tuyến tính theo số ô, nhưng
 đường đi theo gradient có thể kẹt trong ngõ cụt khi mọi láng giềng đều đã thăm. Bản gốc xử lý bản đồ có thể đi chéo và không
 nói rõ cách thoát kẹt; biến thể của nhóm và hai chính sách thoát kẹt nằm ở mục~\ref{sec:wavefront}.
 
-\textbf{BA*} \citep{viet2013bastar} đi kiểu boustrophedon (zig-zag) và, khi kẹt, dùng A* để quay lại điểm
-chưa thăm gần nhất. Nó đảm bảo phủ đủ trên bản đồ liên thông. Chi phí là các đường quay lui dài
+\textbf{BA*} \citep{viet2013bastar} đi kiểu boustrophedon (zig-zag) và, khi kẹt, dùng A* để quay lại một ô đã thăm
+còn kề ô chưa thăm. Nó đảm bảo phủ đủ trên bản đồ liên thông. Chi phí là các đường quay lui dài
 khi vùng chưa thăm nằm xa.
 
 \textbf{Baseline.} \emph{Boustrophedon} thuần đi theo hàng rồi đổi chiều, không quay lui, nên dừng ở chỗ kẹt đầu tiên.
-\emph{Greedy nearest} luôn đi BFS tới ô chưa thăm gần nhất. Hai baseline cho biết mức tối thiểu và mức tham lam
-mà ba thuật toán chính phải vượt qua.
+\emph{Greedy nearest} đi tới láng giềng chưa thăm đầu tiên theo thứ tự cố định
+và dùng BFS khi kẹt. Hai mốc này giúp tách ảnh hưởng của quay lui và của
+việc dùng nhãn khoảng cách.
 
-Các khảo sát \citep{choset2001coverage,galceran2013survey} còn nêu phân rã tế bào chính xác, phủ trực tuyến và
-phủ nhiều robot. Những hướng đó nằm ngoài phạm vi báo cáo này.
+\textbf{Giảm số lần quay.} TMSTC*~\citep{lu2023tmstc} ưu tiên các đoạn
+thẳng khi dựng cây cho nhiều robot. Nhóm khảo sát một robot và thay đổi
+từng cạnh của cây hiện có, sau đó đo số lần quay trên đường mở
+(mục~\ref{sec:ext-turn-opt}).
 
-\section{So sánh và nhận xét có phản biện}
-Bảng~\ref{tab:compare} gom giả định và hành vi mong đợi. Cột kết quả đo lấy từ chương thực nghiệm
-(số liệu trên lưới $64\times64$, chính sách B).
-
+\section{So sánh các hướng tiếp cận}
 \begin{table}[ht]
-\centering
-\small
-\caption{So sánh định tính. «Phủ đủ» nghĩa là phủ mọi ô của thành phần chứa ô xuất phát.}
+\centering\small
+\caption{Phạm vi bảo đảm của các biến thể trên lưới bốn hướng đã biết.}
 \label{tab:compare}
-\begin{tabularx}{\linewidth}{@{}lXXXX@{}}
+\begin{tabularx}{\linewidth}{@{}l*{3}{>{\raggedright\arraybackslash}X}@{}}
 \toprule
- & STC & Wavefront (A) & Wavefront (B) & BA* \\
+Thuật toán & Miền bảo đảm phủ & Khi hết bước mới & Giới hạn \\
 \midrule
-Bản đồ & biết trước & biết trước & biết trước & biết trước \\
-Phủ đủ & không (chỉ khối $2\times2$) & không (kẹt) & có & có \\
-Lặp ô & rất ít & không lặp & có, qua đường thoát kẹt & có, qua quay lui A* \\
-Cách quay & ít, theo cây & nhiều & nhiều & theo hàng, ít \\
-Tối ưu & không & không & không & không \\
+STC & Thành phần thô đã chọn & Kết thúc đường quanh cây & Có thể mất cửa hẹp \\
+Wavefront A & Chỉ các ô dọc đường đơn & Dừng & Có thể bỏ cả nhánh \\
+Wavefront B & $C_s$ nếu đủ ngân sách bước & Nối bằng BFS & Có thể lặp ô \\
+BA* & Toàn bộ $C_s$ & Nối bằng A* & Chọn đích tham lam \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Ba điểm cần nói thẳng. Thứ nhất, «overlap = 0» của STC và Wavefront chính sách A \emph{không} có nghĩa là tốt:
-cả hai đạt overlap thấp vì dừng sớm hoặc bỏ sót ô, nên phải đọc overlap cùng coverage. Thứ hai, ta chưa có chứng minh
-cận cho Wavefront B ngoài việc nó phủ đủ (mục~\ref{sec:wavefront-proof}); các khoảng cách tới tối ưu ở Chương~\ref{chap:long-results}
-chỉ là số đo trên mẫu nhỏ. Thứ ba, benchmark dùng bản đồ MAPF nhỏ và bản đồ ngẫu nhiên, nên kết luận không tự
-mở rộng sang bản đồ thực.
+Không lặp ô chỉ bảo đảm độ dài nhỏ nhất trên tập đã thăm. E1 đối chiếu
+độ phủ trước khi so sánh chi phí. E5 đo khoảng cách tới tối ưu trên các
+trường hợp nhỏ có lời giải được chứng nhận (mục~\ref{sec:e5}).

@@ -1,4 +1,4 @@
-% Mẫu báo cáo OPTI — Chủ đề 6: Grid-based CCPP
+% Báo cáo OPTI — Chủ đề 6: Grid-based CCPP
 % Biên dịch: xelatex report.tex, bibtex report, rồi xelatex report.tex hai lần.
 \documentclass[final]{hcmut-report}
 \usepackage{graphicx}
@@ -11,13 +11,32 @@
 \usepackage{algpseudocode}
 \usepackage{xurl}
 \usepackage{hyperref}
-\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=red,linktoc=all}
-\setlength{\parskip}{6pt}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=teal,citecolor=teal,linktoc=all,
+  pdftitle={Lập kế hoạch đường đi phủ trên lưới: STC, Wavefront và BA*},
+  pdfauthor={Nhóm OPTI}}
+\setcounter{tocdepth}{1}
+\setlength{\emergencystretch}{2em}
+\setstretch{1.04}
+\renewcommand{\arraystretch}{1.12}
+\captionsetup{font=small,labelfont=bf,hypcap=false}
+% Keep chapter openings and appendix tables together on A4.
+\makeatletter
+\renewcommand{\@makechapterhead}[1]{%
+  {\parindent\z@\raggedright\normalfont
+   \large\bfseries\color{teal}\@chapapp\space\thechapter\par
+   \vskip 5pt\color{black}\LARGE #1\par\nobreak\vskip 16pt}}
+\renewcommand{\@makeschapterhead}[1]{%
+  {\parindent\z@\raggedright\normalfont\LARGE\bfseries #1\par\nobreak\vskip 16pt}}
+\makeatother
+\floatname{algorithm}{Thuật toán}
+\renewcommand{\algorithmicrequire}{\textbf{Đầu vào}}
+\fancyfoot[R]{\small\ttfamily Trang \thepage/\pageref{LastPage}}
+\setlength{\parskip}{4pt}
 \setlength{\parindent}{1.25cm}
 \renewcommand{\chaptername}{Chương}
 
 \coursename{Giải thuật nâng cao (CO5115)}
-\reporttype{Report}
+\reporttype{Báo cáo nhóm OPTI}
 \title{Lập kế hoạch đường đi phủ trên lưới: STC, Wavefront và BA*}
 \advisor{PGS. TS. Lê Hồng Trang}
 \stuname{\begin{tabular}[t]{l}
@@ -37,20 +56,42 @@ Lưu Chí Cường -- 2670811
 \renewcommand{\listtablename}{Danh sách bảng}
 \renewcommand{\figurename}{Hình}
 \renewcommand{\tablename}{Bảng}
+\renewcommand{\appendixname}{Phụ lục}
+\counterwithout{table}{section}
+\counterwithin{table}{chapter}
+\counterwithout{figure}{section}
+\counterwithin{figure}{chapter}
 \coverpage
+\begingroup
+\small\singlespacing
+\setlength{\parskip}{0pt}
+\begingroup
+\setlength{\baselineskip}{12pt}
 \tableofcontents
+\endgroup
 \clearpage
 \listoffigures
 \listoftables
+\endgroup
 \clearpage
 
-\section*{Tóm tắt}
-\addcontentsline{toc}{section}{Tóm tắt}
-% TODO: 150–250 từ: bài toán, thuật toán, benchmark, kết quả định lượng chính,
-% kết luận. Chỉ điền sau khi các thí nghiệm E1–E6 hoàn tất.
-\textit{[Viết tóm tắt tại đây.]}
+\chapter*{Tóm tắt}
+\addcontentsline{toc}{chapter}{Tóm tắt}
+Một đường đi ngắn có thể là kết quả của việc bỏ sót phần lớn bản đồ.
+Nhóm so sánh STC, Wavefront và BA* với hai thuật toán đối chứng trên
+lưới bốn hướng. Mỗi thuật toán nhận cùng bản đồ và điểm xuất phát.
+Bộ đánh giá độc lập đo tỷ lệ phủ trên thành phần liên thông của điểm
+xuất phát, độ dài, số lần quay và tỷ lệ thăm dư.
 
-% Trình tự từ tổng quan đến chi tiết: lý thuyết trước, thực nghiệm sau.
+Trên 420 trường hợp gồm phòng, mê cung và bản đồ ngẫu nhiên, Wavefront B,
+BA* và Greedy nearest đều phủ đủ. STC không lặp ô, nhưng độ phủ trung vị
+chỉ đạt $0{,}59\%$ trên bản đồ phòng cạnh 32 vì cửa hẹp chia cắt lưới thô.
+Trên mê cung cạnh 128, BA* giảm $220{,}5$ lượt quay so với Wavefront B
+và đi thêm $1\,539$ bước theo trung vị hiệu từng cặp. Trên lưới ngẫu nhiên
+cùng kích thước, BA* quay ít hơn ở mật độ vật cản $10\%$, còn Wavefront B
+quay ít hơn ở $30\%$. Do đó lựa chọn thuật toán phụ thuộc vào miền phải
+phủ và chi phí tương đối giữa quay và đi thẳng.
+
 \input{sections/long.tex}
 \input{sections/hieu.tex}
 \input{sections/algorithms.tex}
@@ -59,9 +100,17 @@ Lưu Chí Cường -- 2670811
 \input{sections/results_anh.tex}
 \input{sections/results_long.tex}
 \input{sections/results_cuong.tex}
+\input{sections/results_e5.tex}
+\input{sections/results_e6.tex}
 \input{sections/extensions.tex}
 \input{sections/conclusion.tex}
 \renewcommand{\bibsection}{\chapter{Tài liệu tham khảo}}
+\begingroup
+\singlespacing
+\setlength{\bibsep}{3pt}
 \bibliographystyle{unsrtnat}
 \bibliography{ccpp}
+\endgroup
+\appendix
+\input{sections/appendix.tex}
 \end{document}
