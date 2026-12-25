@@ -13,6 +13,8 @@ results/*.png
 results/*.gif
 results/**/*.png
 results/**/*.gif
+!results/algorithm_comparison/*.png
+!results/algorithm_comparison/*.gif
 !results/.gitkeep
 
 # Third-party map files; see docs/benchmarks.md for how to download them.
