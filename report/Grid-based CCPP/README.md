@@ -1,6 +1,6 @@
 # Báo cáo OPTI — Chủ đề 6
 
-Báo cáo LaTeX tiếng Việt dùng mẫu HCMUT, phông chữ Unicode và lớp tài liệu `report`. Mỗi chương bắt đầu ở trang mới. Tệp chính là [report.tex](report.tex). [Bản PDF tích hợp](report.pdf) gồm tám chương và ba phụ lục. Trước khi nộp, nhóm cần kiểm tra bảng phân công và phạm vi khai báo AI ở Phụ lục A.
+Báo cáo LaTeX tiếng Việt dùng mẫu HCMUT, phông chữ Unicode và lớp tài liệu `report`. Mỗi chương bắt đầu ở trang mới. Tệp chính là [report.tex](report.tex). [Bản PDF tích hợp](report.pdf) gồm tám chương và ba phụ lục. Trước khi nộp, nhóm cần kiểm tra phạm vi khai báo AI ở Phụ lục A.
 
 ## Phân công
 
