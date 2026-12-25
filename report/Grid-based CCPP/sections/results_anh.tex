@@ -1,17 +1,17 @@
-% Ánh phụ trách chính: E2, E3, E4a.
-\section{Tốc độ tăng thời gian và chi phí từng pha}
+% Ánh phụ trách chính: scaling, phần STC bỏ sót, chiến lược dựng cây.
+\section{Scaling và profiling}
 \label{sec:e2-scaling}
 
 \subsection{Scaling thời gian chạy và khối lượng công việc theo $N$}
 \textbf{Thiết lập.}
-Thí nghiệm E2 (\path{experiments/e2_scaling.py}) đo độ mở rộng theo kích thước lưới vuông mở (mật độ vật cản $0\%$) với bốn cỡ cạnh $32, 64, 128, 256$, tương ứng $N\in\{1\,024,\ 4\,096,\ 16\,384,\ 65\,536\}$ ô tự do, lặp qua $5$ seed ($0$--$4$) mỗi cỡ cạnh với giới hạn thời gian $120\text{ s}$/lượt.
-Đợt đo trên máy Windows~10 (Intel64, 8 luồng, Python~3.11.4, NumPy~2.2.2, SciPy~1.15.2) ghi nhận $100\%$ lượt chạy hợp lệ, $0$ lỗi và $0$ timeout cho cả hai planner có mặt trong tập CSV E2 là STC (\texttt{tree="dfs"}) và BA* (hành vi mở rộng của Wavefront được theo dõi bổ sung ở phần profiling theo cỡ cạnh 64 và 128).
+Thí nghiệm (\path{experiments/e2_scaling.py}) đo độ mở rộng theo kích thước lưới vuông mở (mật độ vật cản $0\%$) với bốn cỡ cạnh $32, 64, 128, 256$, tương ứng $N\in\{1\,024,\ 4\,096,\ 16\,384,\ 65\,536\}$ ô tự do, lặp qua $5$ seed ($0$--$4$) mỗi cỡ cạnh với giới hạn thời gian $120\text{ s}$/lượt.
+Đợt đo trên máy Windows~10 (Intel64, 8 luồng, Python~3.11.4, NumPy~2.2.2, SciPy~1.15.2) ghi nhận $100\%$ lượt chạy hợp lệ, $0$ lỗi và $0$ timeout cho cả hai planner có mặt trong tập CSV là STC (\texttt{tree="dfs"}) và BA* (hành vi mở rộng của Wavefront được theo dõi bổ sung ở phần profiling theo cỡ cạnh 64 và 128).
 Với mỗi thuật toán và đại lượng $y$, ta khớp hồi quy bình phương nhỏ nhất trên thang log--log $\log_{10} y = a\log_{10} N + b$ qua bốn điểm trung vị để so sánh độ dốc thực nghiệm $a$ với lý thuyết $O(N)$ ($a=1$).
 
 \begin{table}[ht]
 \centering
 \scriptsize
-\caption{E2: trung vị (IQR) thời gian chạy và khối lượng công việc trên lưới mở ($5$ seed/cỡ), kèm hệ số góc $a$ và $R^2$ của đường fit log--log.}
+\caption{Trung vị (IQR) thời gian chạy và khối lượng công việc trên lưới mở ($5$ seed/cỡ), kèm hệ số góc $a$ và $R^2$ của đường fit log--log.}
 \label{tab:e2-scaling}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{@{}lrrrrrr@{}}
@@ -43,11 +43,11 @@ Bảng~\ref{tab:e2-scaling} và Hình~\ref{fig:e2-scaling} xác nhận cả STC 
   \centering
   \begin{minipage}{.49\linewidth}
     \centering
-    \includegraphics[width=\linewidth]{graphics/e2_scaling_stc.png}
+    \includegraphics[width=\linewidth,trim=0 0 0 41,clip]{graphics/e2_scaling_stc.png}
   \end{minipage}\hfill
   \begin{minipage}{.49\linewidth}
     \centering
-    \includegraphics[width=\linewidth]{graphics/e2_scaling_bastar.png}
+    \includegraphics[width=\linewidth,trim=0 0 0 41,clip]{graphics/e2_scaling_bastar.png}
   \end{minipage}
   \caption{Đồ thị log--log của thời gian chạy và khối lượng công việc theo $N$ cho STC (trái) và BA* (phải) trên lưới mở từ $32\times 32$ đến $256\times 256$.}
   \label{fig:e2-scaling}
@@ -57,7 +57,7 @@ Bảng~\ref{tab:e2-scaling} và Hình~\ref{fig:e2-scaling} xác nhận cả STC 
 Để xác định điểm nghẽn thực tế bên trong từng cài đặt, mỗi thành viên tiến hành profiling chi tiết thuật toán mình phụ trách.
 
 \textbf{Profiling STC (\path{scripts/profile_stc.py}).}
-Chạy \texttt{cProfile} trên cỡ bản đồ lớn nhất của E2 (lưới mở $256\times 256$, $N=65\,536$, $m=16\,384$ ô thô, \texttt{tree="dfs"}, $5$ seed $0$--$4$; tổng thời gian tích lũy trong \texttt{plan} là $1{,}5265\text{ s}$, trung bình $0{,}3053\text{ s}$/lần).
+Chạy \texttt{cProfile} trên cỡ bản đồ lớn nhất của thí nghiệm trên (lưới mở $256\times 256$, $N=65\,536$, $m=16\,384$ ô thô, \texttt{tree="dfs"}, $5$ seed $0$--$4$; tổng thời gian tích lũy trong \texttt{plan} là $1{,}5265\text{ s}$, trung bình $0{,}3053\text{ s}$/lần).
 Bảng~\ref{tab:profile-stc} cho thấy thứ hạng chi phí là \emph{dựng chu trình sub-cell $>$ dựng cây khung $>$ duyệt đường mở}.
 Hàm \texttt{\_build\_subcell\_graph} chiếm tới $43{,}1\%$ thời gian vì phải cấp phát \texttt{dict} gồm $4m=65\,536$ đỉnh và thực hiện $8m=131\,072$ lượt thêm bộ tọa độ bằng Python thuần.
 Riêng dòng kiểm tra bất biến \texttt{assert} bậc $2$ chiếm khoảng $6{,}0\%$ trong mục «Khác».
@@ -85,15 +85,15 @@ Hạng & Giai đoạn & Hàm trong \path{src/algos/stc.py} & Tổng $5$ lần (s
 \textbf{Đối chiếu với Wavefront và BA*.}
 \begin{itemize}[noitemsep]
   \item \textbf{Wavefront} (Bảng~\ref{tab:profile}, Chương~3): với chính sách B trên \texttt{room-64}, \texttt{maze-64} và \texttt{maze-128}, thời gian chia giữa BFS tạo trường nhãn ($4{,}1\text{--}21{,}2\text{ ms}$) và các lượt BFS thoát kẹt ($3{,}5\text{--}18{,}4\text{ ms}$); từ cạnh $64$ ($N=3\,309$) lên cạnh $128$ ($N=14\,818$, tăng $4{,}48\times$), tổng thời gian trên \texttt{maze} tăng từ $12{,}8\text{ ms}$ lên $62{,}0\text{ ms}$ ($4{,}84\times$), tức gần tuyến tính khi số lần kẹt $k$ ổn định ($58\text{--}59$).
-  \item \textbf{BA*} (Bảng~\ref{tab:profile-bastar}, mục Profiling BA*): trên phòng trống $20\times 30$ ($0$ lần gọi A*), cập nhật frontier chiếm $86{,}7\%$ tổng ba pha đo; trên bản đồ răng lược $21\times 31$ ($15$ lần gọi A*, $170$ node), cập nhật frontier vẫn là phần tốn nhất ($55{,}3\%$), theo sau là A* ($27{,}0\%$) và bước quét ($17{,}7\%$).
+  \item \textbf{BA*} (Bảng~\ref{tab:profile-bastar}, mục~\ref{sec:profile-bastar}): trên phòng trống $20\times 30$ ($0$ lần gọi A*), cập nhật frontier chiếm $86{,}7\%$ tổng ba pha đo; trên bản đồ răng lược $21\times 31$ ($15$ lần gọi A*, $170$ node), cập nhật frontier vẫn là phần tốn nhất ($55{,}3\%$), theo sau là A* ($27{,}0\%$) và bước quét ($17{,}7\%$).
 \end{itemize}
 Nhìn chung, chi phí chạy thực tế của cả ba thuật toán đều bị chi phối bởi thao tác cấu trúc dữ liệu ở tầng Python (cấp phát đồ thị sub-cell của STC, cập nhật frontier của BA*, các lượt BFS của Wavefront) nhiều hơn là vòng lặp sinh bước đi.
 
-\section{Phần STC bỏ sót}
+\section{Coverage bị mất của STC}
 \label{sec:e3-stc-loss}
 
 \textbf{Thiết lập.}
-Thí nghiệm E3 (\path{experiments/e3_stc_loss.py}) định lượng mức độ mất
+Thí nghiệm (\path{experiments/e3_stc_loss.py}) định lượng mức độ mất
 coverage của STC (\texttt{tree="dfs"}) trên ba yếu tố độc lập, mỗi mức chạy
 $5$ seed ($0$--$4$), tổng cộng $65$ lượt chạy (tất cả đều hợp lệ, $0$ overlap và $T_{180}=0$):
 \begin{enumerate}[noitemsep]
@@ -105,7 +105,7 @@ $5$ seed ($0$--$4$), tổng cộng $65$ lượt chạy (tất cả đều hợp 
 \begin{table}[ht]
 \centering
 \small
-\caption{E3: trung vị (IQR) tỷ lệ phủ $\rho$, số ô tới được $N$, số ô đã phủ $U$ và số ô bị sót của STC qua $5$ seed mỗi mức.}
+\caption{Trung vị (IQR) tỷ lệ phủ $\rho$, số ô tới được $N$, số ô đã phủ $U$ và số ô bị sót của STC qua $5$ seed mỗi mức.}
 \label{tab:e3-stc-loss}
 \begin{tabular}{@{}llrrrr@{}}
 \toprule
@@ -159,17 +159,17 @@ Số liệu ở Bảng~\ref{tab:e3-stc-loss} và Hình~\ref{fig:e3-loss} chỉ r
   \label{fig:e3-align}
 \end{figure}
 
-\section{Ảnh hưởng của chiến lược dựng cây}
+\section{Ablation chiến lược cây khung}
 \label{sec:e4a-tree}
 
 \textbf{Thiết lập.}
-Thí nghiệm E4a (\path{experiments/e4a_tree.py}) so sánh bốn chiến lược dựng cây khung STC (\texttt{dfs}, \texttt{bfs}, \texttt{prim\_random}, \texttt{dfs\_straight}) trên cùng bộ instance $(A,s,seed)$ gồm lưới $32\times 32$ ở bốn mật độ vật cản ngẫu nhiên $d\in\{0\%, 2\%, 5\%, 10\%\}$, mỗi mức $30$ seed báo cáo ($2001$--$2030$, theo cấu hình T12 ở Chương~4), tổng $480$ lượt chạy ($100\%$ hợp lệ, $0$ lỗi, $0$ timeout).
+Thí nghiệm (\path{experiments/e4a_tree.py}) so sánh bốn chiến lược dựng cây khung STC (\texttt{dfs}, \texttt{bfs}, \texttt{prim\_random}, \texttt{dfs\_straight}) trên cùng bộ instance $(A,s,seed)$ gồm lưới $32\times 32$ ở bốn mật độ vật cản ngẫu nhiên $d\in\{0\%, 2\%, 5\%, 10\%\}$, mỗi mức $30$ seed báo cáo ($2001$--$2030$, theo cấu hình T12 ở Chương~4), tổng $480$ lượt chạy ($100\%$ hợp lệ, $0$ lỗi, $0$ timeout).
 Kiểm định ghép cặp dùng Wilcoxon signed-rank hai phía với hiệu chỉnh Holm--Bonferroni trên $m=6$ cặp trong từng họ \texttt{(cấu hình, metric)} ở mức $\alpha=0{,}05$.
 
 \begin{table}[ht]
 \centering
 \small
-\caption{E4a: trung vị (IQR) tổng số lần quay $T_\Sigma=T_{90}+T_{180}$ và coverage $\rho$ của bốn chiến lược cây khung trên lưới $32\times 32$ ($30$ seed báo cáo $2001$--$2030$/mật độ).}
+\caption{Trung vị (IQR) tổng số lần quay $T_\Sigma=T_{90}+T_{180}$ và coverage $\rho$ của bốn chiến lược cây khung trên lưới $32\times 32$ ($30$ seed báo cáo $2001$--$2030$/mật độ).}
 \label{tab:e4a-tree}
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
@@ -191,4 +191,4 @@ $10\%$ &  61,41\% (23,45\%) & \textbf{184,5} (56,00) & 201,5 (67,00) & 210,0 (61
   \item \textbf{\texttt{dfs} so với \texttt{bfs}:} \texttt{dfs} ít quay hơn có ý nghĩa thống kê ở lưới trống $0\%$ ($70$ so với $124{,}5$, trung vị hiệu ghép cặp $-50{,}5$, $p_{\mathrm{Holm}}=3{,}87\times 10^{-4}$, $r_{\mathrm{rb}}=-0{,}742$) và ở mật độ $10\%$ ($201{,}5$ so với $210$, trung vị hiệu ghép cặp $-6{,}5$, $p_{\mathrm{Holm}}=6{,}60\times 10^{-4}$, $r_{\mathrm{rb}}=-0{,}737$). Ở hai mật độ trung gian $2\%$ và $5\%$, khác biệt giữa \texttt{dfs} và \texttt{bfs} không có ý nghĩa thống kê ($p_{\mathrm{Holm}}=0{,}233$ và $0{,}333$).
   \item \textbf{Lưu ý ở mật độ $10\%$:} tổng lượt quay trung vị giảm nhẹ so với mức $5\%$ ($184{,}5$ so với $215{,}0$ ở \texttt{dfs\_straight}) không phải vì đường thẳng hơn, mà vì thành phần thô thu hẹp mạnh (coverage tụt từ $85{,}14\%$ xuống $61{,}41\%$, đường đi ngắn hơn).
 \end{itemize}
-Từ kết quả E4a, \texttt{dfs\_straight} được chọn làm cây khởi tạo (baseline) cho phần mở rộng tối ưu cây khung giảm số lần quay ở mục~\ref{sec:ext-turn-opt}.
+Từ kết quả này, \texttt{dfs\_straight} được chọn làm cây khởi tạo (baseline) cho phần mở rộng tối ưu cây khung giảm số lần quay ở mục~\ref{sec:ext-turn-opt}.

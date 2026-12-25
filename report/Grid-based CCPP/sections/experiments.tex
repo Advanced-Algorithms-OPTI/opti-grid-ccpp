@@ -1,7 +1,9 @@
 \chapter{Thiết kế thực nghiệm}
 \label{chap:design}
 \section{Bản đồ, độ phân giải và điểm xuất phát}
-E1 và E4b dùng 14 cấu hình trong \path{configs/benchmarks.yaml}.
+Phần so sánh chính (mục~\ref{sec:e1})
+và thí nghiệm Wavefront (mục~\ref{sec:e4b}) dùng 14 cấu hình trong
+\path{configs/benchmarks.yaml}.
 Một instance được xác định bởi họ bản đồ, cạnh lưới đầu ra và seed.
 Nhóm dùng bốn tệp \href{https://movingai.com/benchmarks/mapf/}{MovingAI MAPF}
 và ba họ ngẫu nhiên. Với mỗi họ ngẫu nhiên, xác suất một ô là vật cản
@@ -30,7 +32,7 @@ có $f=1$. Cả hai dùng cùng tệp gốc. Giữ kích thước gốc của b�
 giúp bảo toàn cửa rộng một ô. Bộ MAPF đã chọn không có phòng cạnh 128.
 
 Mỗi cấu hình có 10 seed tinh chỉnh (1001--1010) và 30 seed báo cáo
-(2001--2030). Chỉ 420 instance báo cáo tham gia E1. Với mỗi seed, nhóm
+(2001--2030). Chỉ 420 instance báo cáo tham gia so sánh chính. Với mỗi seed, nhóm
 chọn đều $s$ trong các ô nhỏ thuộc khối $2\times2$ tự do căn từ $(0,0)$.
 Nếu không có khối phù hợp, chọn đều trong $F$. Không thể chọn $s$ khi
 $F$ rỗng. Trên bản đồ ngẫu nhiên, seed còn quyết định vật cản.
@@ -39,7 +41,7 @@ và \texttt{maze-32} chỉ có 27 điểm xuất phát phân biệt trong 30 lư
 Khi diễn giải kiểm định trên hai bản đồ này cần tính đến việc lặp đầu vào.
 
 \section{Thuật toán và bộ đánh giá độc lập}
-E1 dùng STC với cây DFS, Wavefront B với đích xa nhất, nhãn cao và thứ
+So sánh chính dùng STC với cây DFS, Wavefront B với đích xa nhất, nhãn cao và thứ
 tự Bắc, Đông, Nam, Tây khi hòa, cùng BA* chọn frontier theo khoảng cách
 Euclid và dùng A* với heuristic Manhattan. Hai mốc đối chứng là
 Boustrophedon dừng khi hết bước quét và Greedy nearest dùng BFS khi kẹt.
@@ -52,14 +54,14 @@ BFS từ $s$ xác định mẫu số $N$ trên lưới đầu vào của thuật
 các ô STC loại khi dựng lưới thô.
 
 Với đường hợp lệ, bộ đánh giá tính $\rho,L,T_{90},T_{180},\omega$
-theo Bảng~\ref{tab:ccpp-metrics}. E1 cộng $T_{90}+T_{180}$ trên từng
+theo Bảng~\ref{tab:ccpp-metrics}. So sánh chính cộng $T_{90}+T_{180}$ trên từng
 đường trước khi lấy trung vị. Mọi bước nối và quay lui đều tính vào
-đường đi. E1 giữ cả đường hợp lệ có $\rho<1$ để đo phần bỏ sót.
-Riêng E4c và thí nghiệm A* phạt quay yêu cầu BA* phủ đủ, nên loại lượt
+đường đi. So sánh chính giữ cả đường hợp lệ có $\rho<1$ để đo phần bỏ sót.
+Riêng thí nghiệm BA* (mục~\ref{sec:e4c-bastar}) và A* phạt quay yêu cầu BA* phủ đủ, nên loại lượt
 có trạng thái \texttt{coverage\_incomplete} khỏi so sánh.
 
 \section{Quy trình đo và thống kê}
-\textbf{Thời gian.} E1 dùng \texttt{perf\_counter} chỉ quanh lời gọi
+\textbf{Thời gian.} So sánh chính dùng \texttt{perf\_counter} chỉ quanh lời gọi
 \texttt{plan}. Mỗi dòng ghi trung vị năm lần đo, không tính thời gian
 tạo bản đồ, sao chép hay chấm điểm. Ngân sách 90 giây mỗi dòng bao gồm
 cả năm lần gọi và đánh giá. Khi có lỗi hoặc quá hạn, runner lưu trạng
@@ -76,14 +78,15 @@ Kiểm định Wilcoxon signed-rank hai phía bỏ các hiệu bằng 0. Với h
 $d_i=a_i-b_i$, gọi $W_+$ và $W_-$ là tổng hạng của $|d_i|$ ứng với
 hiệu dương và âm. Cỡ hiệu ứng tương quan hạng song chuỗi là
 $r_{\mathrm{rb}}=(W_+-W_-)/(W_++W_-)$. Nếu mọi cặp đều hòa,
-quy ước $p=1$ và $r_{\mathrm{rb}}=0$. E1 hiệu chỉnh Holm ở mức
+quy ước $p=1$ và $r_{\mathrm{rb}}=0$. So sánh chính hiệu chỉnh Holm ở mức
 $\alpha=0{,}05$ cho từng nhóm 10 cặp thuật toán trong cùng một cấu hình
 và một chỉ số, tổng cộng $14\times5\times10=700$ phép so sánh.
 
 \section{Môi trường đo}
-Ngày 24/12/2026, sáu tiến trình chạy E1 trên Apple M1 Pro (8 lõi,
+Ngày 24/12/2026, sáu tiến trình chạy so sánh chính trên Apple M1 Pro (8 lõi,
 16 GiB RAM, macOS 26.6.2 arm64, Python 3.13.2) trong $229{,}76$ giây.
-Đây là thời gian hoàn tất cả lô. Các bảng E1 dùng thời gian lập kế hoạch
-từng dòng, quy đổi từ giây sang mili giây. E2 chạy trên máy Windows riêng.
+Đây là thời gian hoàn tất cả lô. Các bảng của so sánh chính dùng thời gian lập kế hoạch
+từng dòng, quy đổi từ giây sang mili giây. Phép đo
+ở mục~\ref{sec:e2-scaling} chạy trên máy Windows riêng.
 Không ghép thời gian từ hai máy để xếp hạng. Phụ lục~\ref{app:reproduce}
 ghi các phiên bản thư viện và lệnh tái lập.

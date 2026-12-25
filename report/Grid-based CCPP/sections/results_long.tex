@@ -1,7 +1,7 @@
-% Long phụ trách E4b.
-\section{Ảnh hưởng của các lựa chọn trong Wavefront}
+% Long phụ trách thí nghiệm Wavefront.
+\section{Ablation Wavefront}
 \label{sec:e4b}
-\textbf{Thiết lập.} E4b chạy Wavefront trên $14$ cấu hình (5 họ, cạnh 32, 64, 128; mục~\ref{sec:wavefront})
+\textbf{Thiết lập.} Thí nghiệm chạy Wavefront trên $14$ cấu hình (5 họ, cạnh 32, 64, 128; mục~\ref{sec:wavefront})
 với 30 seed báo cáo mỗi cấu hình, đủ ba tie-break, hai đích và hai chính sách: $5\,040$ lượt chạy, không lượt nào không hợp lệ hay lỗi.
 Hướng cố định \texttt{high}. Mỗi lượt đo bằng \texttt{evaluate} (Chương~\ref{chap:ccpp}). Với mỗi (họ, cạnh, tie-break, đích, chỉ số),
 ta ghép cặp A với B theo instance và chạy Wilcoxon signed-rank, điều chỉnh Holm trên toàn bộ $420$ phép thử.
@@ -25,7 +25,7 @@ Các kết luận này theo trung vị trên $30$ seed mỗi cấu hình; vì m�
 \begin{table}[ht]
 \centering
 \small
-\caption{E4b, chính sách B: số cấu hình có $p_{\mathrm{Holm}}<0{,}05$ theo chiều có lợi cho biến thể bên trái, bên phải, hoặc chưa rõ khác biệt. Chỉ số thấp hơn là tốt hơn.}
+\caption{Chính sách B: số cấu hình có $p_{\mathrm{Holm}}<0{,}05$ theo chiều có lợi cho biến thể bên trái, bên phải, hoặc chưa rõ khác biệt. Chỉ số thấp hơn là tốt hơn.}
 \label{tab:e4b-variants}
 \begin{tabular}{@{}llrrr@{}}
 \toprule
@@ -48,7 +48,7 @@ Bảng~\ref{tab:e4b} cho trung vị trên cạnh 64 để thấy cỡ chênh l�
 \begin{table}[ht]
 \centering
 \small
-\caption{E4b, chính sách B, cạnh 64, trung vị trên 30 seed báo cáo. $T_{90}$, $T_{180}$ là số lần rẽ vuông góc và đảo chiều.}
+\caption{Chính sách B, cạnh 64, trung vị trên 30 seed báo cáo. $T_{90}$, $T_{180}$ là số lần rẽ vuông góc và đảo chiều.}
 \label{tab:e4b}
 \begin{tabular}{@{}llrrrrrr@{}}
 \toprule

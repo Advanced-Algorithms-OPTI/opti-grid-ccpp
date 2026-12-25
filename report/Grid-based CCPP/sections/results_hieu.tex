@@ -1,6 +1,6 @@
 \chapter{Kết quả thực nghiệm và so sánh}
 \label{chap:results}
-\section{So sánh năm thuật toán}
+\section{So sánh chính các thuật toán}
 \label{sec:e1}
 
 \textbf{Thuật toán nào phủ hết?}
@@ -28,7 +28,7 @@ phủ đủ $C_s$ trên cả $420$ instance mỗi thuật toán. STC và Boustro
 
 \begin{table}[!ht]
   \centering
-  \caption[E1. Độ phủ và chi phí trên hai bản đồ MovingAI]{E1. Trung vị (IQR) của 30 seed trên mỗi bản đồ. Thời gian chỉ tính \texttt{plan}.}
+  \caption[Độ phủ và chi phí trên hai bản đồ MovingAI]{Trung vị (IQR) của 30 seed trên mỗi bản đồ. Thời gian chỉ tính \texttt{plan}.}
   \label{tab:e1-maps}
   \eOneTable{e1_maps}
 \end{table}
@@ -60,7 +60,7 @@ chưa cho thấy khác biệt ở mức $5\%$.
 \begin{figure}[!ht]
   \centering
   \includegraphics[width=.93\linewidth]{generated/e1_turns.png}
-  \caption[E1. Chênh lệch số lần quay theo mật độ vật cản]{E1. Mỗi hộp gồm 30 hiệu $\Delta T$ trên lưới $128\times128$.
+  \caption[Chênh lệch số lần quay theo mật độ vật cản]{Mỗi hộp gồm 30 hiệu $\Delta T$ trên lưới $128\times128$.
   Hộp trải từ $Q_1$ đến $Q_3$, vạch giữa là trung vị. Râu tới quan sát xa nhất
   trong $1{,}5$ IQR tính từ mép hộp. Điểm ngoài râu vẫn tham gia kiểm định.}
   \label{fig:e1-turns}
@@ -68,7 +68,7 @@ chưa cho thấy khác biệt ở mức $5\%$.
 
 \begin{table}[!ht]
   \centering\small
-  \caption[E1. Kiểm định ghép cặp Wavefront B và BA*]{E1. Wilcoxon hai phía, 30 cặp mỗi dòng. $\Delta$ là trung vị của
+  \caption[Kiểm định ghép cặp Wavefront B và BA*]{Wilcoxon hai phía, 30 cặp mỗi dòng. $\Delta$ là trung vị của
   hiệu Wavefront B trừ BA*. Hai cột thuật toán là trung vị riêng.}
   \label{tab:e1-pairs}
   \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrr@{}}

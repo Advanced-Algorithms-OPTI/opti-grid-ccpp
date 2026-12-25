@@ -1,5 +1,6 @@
 % Cường phụ trách: ablation và profiling BA*.
-\section{Ảnh hưởng của các lựa chọn trong BA*}
+\section{Ablation BA*}
+\label{sec:e4c-bastar}
 
 Thí nghiệm ghép cặp 30 instance nhỏ: 10 bản đồ phòng, 10 răng lược và 10
 xoắn ốc. Với mỗi yếu tố, baseline và ablation dùng cùng lưới, vị trí xuất phát
@@ -13,7 +14,7 @@ heuristic Manhattan. Mỗi dòng sau chỉ đổi một lựa chọn so với c�
 
 \begin{table}[!ht]
 \centering\small
-\caption{E4c. Trung vị (IQR) của BA* trên 30 instance, đo thời gian một lần mỗi instance và biến thể.}
+\caption{Trung vị (IQR) của BA* trên 30 instance, đo thời gian một lần mỗi instance và biến thể.}
 \label{tab:e4c-bastar}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
 \toprule
@@ -62,7 +63,8 @@ overlap hoặc số lần gọi A*, nhưng trung vị node mở rộng tăng t�
 mà không làm đổi trung vị đường phủ. Các kết luận chỉ áp dụng cho 30 instance
 đã khảo sát.
 
-\subsection{Thời gian từng pha của BA*}
+\section{Profiling BA*}
+\label{sec:profile-bastar}
 
 Thời gian được phân thành ba vùng: chọn và thực hiện bước quét ($t_B$), tìm
 kiếm A* ($t_A$), và cập nhật frontier ($t_F$). Tỷ lệ vùng $i$ là
@@ -91,4 +93,4 @@ Răng lược $21\times31$ & 166 & 15 & 170 & 17,7\% & 27,0\% & 55,3\% \\
 Trên phòng trống, A* không được gọi; cập nhật frontier chiếm phần lớn tổng
 thời gian ba vùng đo. Trên răng lược, A* được gọi 15 lần và mở rộng 170 node;
 cập nhật frontier vẫn chiếm tỷ trọng lớn nhất. Hai bản đồ này minh họa hành
-vi của thuật toán, không đại diện cho trung bình của tập E4c.
+vi của thuật toán, không đại diện cho trung bình của 30 instance ở Bảng~\ref{tab:e4c-bastar}.

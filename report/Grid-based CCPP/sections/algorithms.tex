@@ -54,8 +54,8 @@ Nếu chưa hết ngân sách, mỗi bước theo nhãn hoặc mỗi lần nối
 bằng BFS thêm một ô mới vào $V(P)$. BFS luôn tìm được đường tới ô chưa
 thăm nếu còn ô như vậy trong $C_s$. Khi bỏ giới hạn bước, nhiều nhất
 $N-1$ vòng lặp là đủ. Với $k$ lần kẹt, cận thô $N+kN$ cho số lượt thăm
-chưa bảo đảm mọi đường hoàn thành trong $10N$ bước. Trong E4b
-(mục~\ref{sec:e4b}), cả $2\,520$ lượt chạy chính sách B đều phủ đủ.
+chưa bảo đảm mọi đường hoàn thành trong $10N$ bước. Trong thí nghiệm
+ở mục~\ref{sec:e4b}, cả $2\,520$ lượt chạy chính sách B đều phủ đủ.
 
 \textbf{Chính sách A không đầy đủ.} A chỉ đi tới ô chưa thăm nên $P$ là đường đơn (không lặp ô). Vậy A phủ đủ khi và chỉ khi nó
 tìm được một đường Hamilton của $C_s$ bắt đầu ở $s$, điều mà bài toán NP-khó ở mục~\ref{sec:ccpp-hardness} cho thấy không thể
@@ -129,7 +129,7 @@ Phải, chính sách A dừng sau bước màu xanh. Chính sách B đi thêm ha
 
 \begin{table}[!ht]
 \centering\small
-\caption{Cận trên cho các cấu hình E1. $k$ đếm lần thoát kẹt của từng thuật toán, bộ nhớ phụ trợ không gồm đường trả về.}
+\caption{Cận trên cho các cấu hình ở mục~\ref{sec:e1}. $k$ đếm lần thoát kẹt của từng thuật toán, bộ nhớ phụ trợ không gồm đường trả về.}
 \label{tab:bounds}
 \begin{tabularx}{\linewidth}{@{}lll>{\raggedright\arraybackslash}X@{}}
 \toprule

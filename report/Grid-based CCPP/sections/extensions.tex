@@ -3,13 +3,13 @@
 \label{sec:ext-turn-opt}
 
 \textbf{Ý tưởng và tìm kiếm cục bộ đổi cạnh.}
-Kết quả E4a (mục~\ref{sec:e4a-tree}) cho thấy mọi cây khung $T$ trên cùng thành
+Kết quả ở mục~\ref{sec:e4a-tree} cho thấy mọi cây khung $T$ trên cùng thành
 phần liên thông của lưới thô $G_c$ đều bảo toàn nguyên vẹn tập $4m$ ô con được
 phủ, độ dài $L=4m-1$ và overlap bằng $0$, nhưng số lần quay $T_{90}$ biến thiên
 rất mạnh theo cấu trúc của $T$.
 Phần mở rộng (\path{src/ext/turn_opt.py}) tối ưu hóa cây khung $T$ bằng tìm
 kiếm cục bộ theo phép \emph{đổi một cạnh} (single edge-swap), khởi tạo từ cây
-khung tốt nhất của E4a là \texttt{dfs\_straight}:
+khung tốt nhất trong thí nghiệm đó là \texttt{dfs\_straight}:
 \begin{itemize}[noitemsep]
   \item Ở mỗi bước trong ngân sách $B$ lượt đánh giá (mặc định $B=200$, tái lập
         theo \texttt{seed}), chọn đều một cạnh không thuộc cây
@@ -33,7 +33,7 @@ khung tốt nhất của E4a là \texttt{dfs\_straight}:
 \textbf{Kết quả thực nghiệm trước--sau.}
 Thí nghiệm (\path{experiments/e4a_turn_opt.py}) so sánh ghép cặp
 \texttt{hill\_climbing} ($B=200$) với baseline \texttt{dfs\_straight} trên đúng
-$120$ instance của E4a (lưới $32\times 32$, mật độ $0\%, 2\%, 5\%, 10\%$, $30$
+$120$ instance ở mục~\ref{sec:e4a-tree} (lưới $32\times 32$, mật độ $0\%, 2\%, 5\%, 10\%$, $30$
 seed báo cáo $2001$--$2030$ mỗi mật độ; $100\%$ hợp lệ, $0$ lỗi, $0$ overlap).
 Coverage và độ dài đường đi giữ nguyên tuyệt đối trên cả $120/120$ instance
 ($p_{\mathrm{Holm}}=1{,}0$).
