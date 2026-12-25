@@ -83,7 +83,7 @@ def main() -> None:
         paths["STC"],
         stc_missed,
         output / "stc_missed_cells.png",
-        title="STC: ô tự do không được phủ (mép lẻ)",
+        title="STC: các ô tự do tới được nhưng chưa phủ",
         show_coarse_grid=True,
     )
 

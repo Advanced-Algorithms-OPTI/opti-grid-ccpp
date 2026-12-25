@@ -15,6 +15,8 @@ from matplotlib.colors import ListedColormap
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
+from src.eval import evaluate
+
 Cell = tuple[int, int]
 
 _GRID_COLORS = ListedColormap(("#252525", "#f4f1e8"))
@@ -97,9 +99,12 @@ def draw_coverage_curves(
     checked: dict[str, tuple[Cell, ...]] = {}
     starts = set()
     for name, path in paths.items():
-        _, cells = _validate_inputs(array, path)
-        if not cells:
+        raw = list(path)
+        if not raw:
             raise ValueError(f"path {name!r} must not be empty")
+        if not evaluate(array, raw[0], raw)["valid"]:
+            raise ValueError(f"invalid path {name!r}")
+        _, cells = _validate_inputs(array, raw)
         checked[name] = cells
         starts.add(cells[0])
     if len(starts) != 1:
@@ -150,9 +155,12 @@ def write_comparison_animation(
     checked: dict[str, tuple[Cell, ...]] = {}
     starts = set()
     for name, path in paths.items():
-        _, cells = _validate_inputs(array, path)
-        if not cells:
+        raw = list(path)
+        if not raw:
             raise ValueError(f"path {name!r} must not be empty")
+        if not evaluate(array, raw[0], raw)["valid"]:
+            raise ValueError(f"invalid path {name!r}")
+        _, cells = _validate_inputs(array, raw)
         checked[name] = cells
         starts.add(cells[0])
     if len(starts) != 1:
@@ -176,21 +184,18 @@ def write_comparison_animation(
         line, = axis.plot([], [], color=colors.get(name, "#777777"), linewidth=2.4)
         robot, = axis.plot([], [], marker="o", color=_START_COLOR, markersize=6)
         title = axis.set_title(name)
-        progress = axis.text(
-            0.02, 0.98, "", transform=axis.transAxes, va="top",
-            bbox={"facecolor": "white", "alpha": 0.85, "edgecolor": "none"},
-        )
-        artists.append((cells, line, robot, title, progress))
+        progress = axis.set_title("0 bước", loc="right", fontsize=10)
+        artists.append((name, cells, line, robot, title, progress))
     figure.tight_layout()
 
     def update(frame: int):
         changed = []
-        for cells, line, robot, title, progress in artists:
+        for name, cells, line, robot, title, progress in artists:
             current = cells[: min(frame + 1, len(cells))]
             line.set_data([cell[1] for cell in current], [cell[0] for cell in current])
             robot.set_data([current[-1][1]], [current[-1][0]])
             percent = 100 * len(set(current)) / denominator
-            title.set_text(f"{title.get_text().split('  |  ')[0]}  |  {percent:.0f}%")
+            title.set_text(f"{name}  |  {percent:.0f}%")
             progress.set_text(f"{len(current) - 1} bước")
             changed.extend((line, robot, title, progress))
         return changed
