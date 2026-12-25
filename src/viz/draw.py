@@ -1,6 +1,7 @@
 """Matplotlib visualizations for grid paths and coverage progress."""
 
 from pathlib import Path
+from collections import deque
 from typing import Iterable, Sequence
 
 import matplotlib
@@ -20,6 +21,7 @@ _GRID_COLORS = ListedColormap(("#252525", "#f4f1e8"))
 _MISSED_COLORS = ListedColormap(("#f57c00",))
 _PATH_COLOR = "#1769aa"
 _START_COLOR = "#d32f2f"
+_COMPARISON_COLORS = ("#168a72", "#1769aa", "#d65a31")
 
 
 def draw_path(grid: np.ndarray, path: Sequence[Cell], out_path: str | Path) -> None:
@@ -79,6 +81,129 @@ def draw_missed(
         ]
         axes.legend(handles=handles, loc="upper left", bbox_to_anchor=(1.02, 1.0), frameon=True)
         figure.savefig(out_path, bbox_inches="tight", dpi=150)
+    finally:
+        plt.close(figure)
+
+
+def draw_coverage_curves(
+    grid: np.ndarray,
+    paths: dict[str, Sequence[Cell]],
+    out_path: str | Path,
+) -> None:
+    """Plot cumulative unique-cell coverage versus steps for several paths."""
+    array = np.asarray(grid, dtype=bool)
+    if array.ndim != 2 or not paths:
+        raise ValueError("grid must be 2-D and paths must not be empty")
+    checked: dict[str, tuple[Cell, ...]] = {}
+    starts = set()
+    for name, path in paths.items():
+        _, cells = _validate_inputs(array, path)
+        if not cells:
+            raise ValueError(f"path {name!r} must not be empty")
+        checked[name] = cells
+        starts.add(cells[0])
+    if len(starts) != 1:
+        raise ValueError("all paths must use the same start cell")
+
+    denominator = _reachable_free_count(array, next(iter(starts)))
+    colors = dict(zip(checked, _COMPARISON_COLORS))
+    figure, axes = plt.subplots(figsize=(9, 5.2))
+    try:
+        for name, cells in checked.items():
+            seen: set[Cell] = set()
+            coverage = []
+            for cell in cells:
+                seen.add(cell)
+                coverage.append(100 * len(seen) / denominator)
+            axes.plot(
+                range(len(cells)), coverage, label=name,
+                color=colors.get(name, "#777777"), linewidth=2.5,
+            )
+        axes.set(
+            xlabel="Số bước đã đi",
+            ylabel="Coverage tích lũy (%)",
+            ylim=(0, 105),
+            title="Tiến độ phủ trên cùng một bản đồ và điểm bắt đầu",
+        )
+        axes.grid(True, alpha=0.25)
+        axes.legend(frameon=True)
+        figure.tight_layout()
+        figure.savefig(out_path, dpi=180, bbox_inches="tight")
+    finally:
+        plt.close(figure)
+
+
+def write_comparison_animation(
+    grid: np.ndarray,
+    paths: dict[str, Sequence[Cell]],
+    out_path: str | Path,
+) -> None:
+    """Write a synchronized side-by-side animation for paths on one map.
+
+    Every panel uses the same grid and start. Each panel advances one path
+    step per frame; a path that finishes early stays visible while the others
+    continue. The output suffix selects GIF or MP4, as in :func:`write_animation`.
+    """
+    array = np.asarray(grid, dtype=bool)
+    if array.ndim != 2 or len(paths) < 2:
+        raise ValueError("grid must be 2-D and at least two paths are required")
+    checked: dict[str, tuple[Cell, ...]] = {}
+    starts = set()
+    for name, path in paths.items():
+        _, cells = _validate_inputs(array, path)
+        if not cells:
+            raise ValueError(f"path {name!r} must not be empty")
+        checked[name] = cells
+        starts.add(cells[0])
+    if len(starts) != 1:
+        raise ValueError("all paths must use the same start cell")
+
+    output = Path(out_path)
+    if output.suffix.lower() not in {".gif", ".mp4"}:
+        raise ValueError("animation output must have a .gif or .mp4 extension")
+    denominator = _reachable_free_count(array, next(iter(starts)))
+    colors = dict(zip(checked, _COMPARISON_COLORS))
+    figure, axes_array = plt.subplots(
+        1, len(checked), figsize=(5 * len(checked), 5), squeeze=False
+    )
+    axes = axes_array[0]
+    artists = []
+    for axis, (name, cells) in zip(axes, checked.items()):
+        _draw_grid(axis, array)
+        axis.set_xlim(-0.5, array.shape[1] - 0.5)
+        axis.set_ylim(array.shape[0] - 0.5, -0.5)
+        axis.set_aspect("equal")
+        line, = axis.plot([], [], color=colors.get(name, "#777777"), linewidth=2.4)
+        robot, = axis.plot([], [], marker="o", color=_START_COLOR, markersize=6)
+        title = axis.set_title(name)
+        progress = axis.text(
+            0.02, 0.98, "", transform=axis.transAxes, va="top",
+            bbox={"facecolor": "white", "alpha": 0.85, "edgecolor": "none"},
+        )
+        artists.append((cells, line, robot, title, progress))
+    figure.tight_layout()
+
+    def update(frame: int):
+        changed = []
+        for cells, line, robot, title, progress in artists:
+            current = cells[: min(frame + 1, len(cells))]
+            line.set_data([cell[1] for cell in current], [cell[0] for cell in current])
+            robot.set_data([current[-1][1]], [current[-1][0]])
+            percent = 100 * len(set(current)) / denominator
+            title.set_text(f"{title.get_text().split('  |  ')[0]}  |  {percent:.0f}%")
+            progress.set_text(f"{len(current) - 1} bước")
+            changed.extend((line, robot, title, progress))
+        return changed
+
+    animation = FuncAnimation(
+        figure, update, frames=max(map(len, checked.values())),
+        interval=250, blit=False, repeat=False,
+    )
+    try:
+        if output.suffix.lower() == ".gif":
+            animation.save(output, writer=PillowWriter(fps=4))
+        else:
+            animation.save(output, writer=FFMpegWriter(fps=4))
     finally:
         plt.close(figure)
 
@@ -166,6 +291,29 @@ def _new_figure(grid: np.ndarray):
     axes.set_ylim(height - 0.5, -0.5)
     axes.set_aspect("equal")
     return figure, axes
+
+
+def _reachable_free_count(grid: np.ndarray, start: Cell) -> int:
+    """Count the 4-connected free component used by coverage metrics."""
+    row, col = start
+    if not (0 <= row < grid.shape[0] and 0 <= col < grid.shape[1]) or not grid[row, col]:
+        raise ValueError("all paths must start on a free in-bounds cell")
+    seen = {start}
+    queue = deque([start])
+    while queue:
+        current_row, current_col = queue.popleft()
+        for d_row, d_col in ((-1, 0), (0, 1), (1, 0), (0, -1)):
+            neighbor = current_row + d_row, current_col + d_col
+            nr, nc = neighbor
+            if (
+                0 <= nr < grid.shape[0]
+                and 0 <= nc < grid.shape[1]
+                and grid[nr, nc]
+                and neighbor not in seen
+            ):
+                seen.add(neighbor)
+                queue.append(neighbor)
+    return len(seen)
 
 
 def _draw_grid(axes, grid: np.ndarray) -> None:
