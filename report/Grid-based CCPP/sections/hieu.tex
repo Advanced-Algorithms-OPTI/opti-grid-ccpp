@@ -88,10 +88,63 @@ hoặc trong \(F\) nếu không có khối như vậy.
 
 \section{Cận dưới cho độ dài đường đi}
 \label{sec:ccpp-bound}
-Từ \(s\), mỗi bước thêm tối đa một ô mới, nên \(L\ge U-1\).
-Khi phủ đủ, \(L\ge N-1\), với dấu bằng khi và chỉ khi không lặp ô.
-Trong Hình~\ref{fig:ccpp-coarse}, STC đạt \(U-1=3\) trên phần đã thăm,
-trong khi phủ đủ cần ít nhất \(11\) bước.
+Robot đã thăm \(s\) trước khi đi bước đầu tiên. Mỗi bước tiếp theo hoặc
+thăm một ô mới, hoặc quay lại ô cũ. Gọi \(R\) là số bước quay lại ô cũ.
+Khi đó
+\[
+  L=(U-1)+R\ge U-1,\qquad
+  U=N\ \Longrightarrow\ L\ge L^\star\ge N-1.
+\]
+Dấu bằng \(L=U-1\) xảy ra đúng khi \(R=0\). Do đó cận \(N-1\) đạt được
+nếu và chỉ nếu có đường Hamilton trên \(C_s\) bắt đầu tại \(s\).
+Ví dụ, trên ba ô thẳng hàng với \(s\) ở giữa, robot phải qua \(s\) lần nữa
+để tới đầu còn lại, nên \(L^\star=3>N-1=2\).
+
+\textbf{Đường mở của STC.} Ban đầu mỗi khối tự do có một chu trình qua bốn ô.
+Khi ghép thêm một khối theo cạnh cây, STC bỏ hai cạnh đối diện nhau ở biên
+chung và nối hai cặp đầu mút qua biên. Hai chu trình rời trở thành một
+chu trình đơn. Sau khi ghép \(m\) khối thuộc cây, bỏ bước khép vòng cho
+đường mở dài \(4m-1\). Nếu phải đi \(d\) bước đến khối đầu tiên, đường
+ngắn nhất do BFS tìm được không lặp ô và chỉ chạm khối tự do ở điểm cuối.
+Vì vậy \(U=d+4m\) và \(L=d+4m-1=U-1\). Nếu không tới được khối nào,
+STC chỉ trả \((s)\), vẫn đạt \(U-1=0\). Kết quả này bảo đảm độ dài tối ưu
+trên tập đã thăm, không bảo đảm phủ đủ hay ít lần quay nhất.
+
+\textbf{Gap trên bản đồ lớn.} Với đường phủ đủ và \(N>1\), dùng
+\[
+  0\le \frac{L-L^\star}{L^\star}
+  \le g_N=\frac{L-(N-1)}{N-1}=\frac{R}{N-1}.
+\]
+Đây là cận trên cho sai lệch tương đối so với tối ưu. Trong ví dụ ba ô,
+ngay cả đường tối ưu cũng có \(g_N=(3-2)/2=50\%\).
+Khi \(U<N\), chỉ báo tỷ lệ phủ và
+\(g_U=(L-(U-1))/(U-1)\) trên tập đã thăm. Bỏ trống tỷ số có mẫu bằng
+không. Trong Hình~\ref{fig:ccpp-coarse}, \(g_U=0\) nhưng \(U=4<N=12\)
+nên không tính \(g_N\).
+
+\begin{table}[!ht]
+  \centering
+  \small
+  \caption{Tỷ lệ phủ và gap trên lưới \(64\times64\), trung vị (IQR) theo \%.}
+  \label{tab:ccpp-bound}
+  \begin{tabular}{@{}llrrr@{}}
+    \toprule
+    Bản đồ & Thuật toán & \(\rho\) & Số lần phủ đủ & \(g_N\) \\
+    \midrule
+    Trống & STC & 100 (0) & 30/30 & 0 (0) \\
+          & BA* & 100 (0) & 30/30 & 0,23 (0,46) \\
+    Vật cản ngẫu nhiên 10\% & STC & 62,00 (44,48) & 0/30 & --- \\
+          & BA* & 100 (0) & 30/30 & 33,31 (2,13) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Bảng~\ref{tab:ccpp-bound} dùng seed \(3100\) đến \(3129\). Với mỗi seed,
+STC (cây DFS) và BA* dùng chung bản đồ và điểm xuất phát. Trên lưới ngẫu nhiên,
+mỗi ô bị chặn độc lập với xác suất \(10\%\). Với seed \(3100\) trên lưới này,
+\(N=3699\). BA* phủ đủ trong \(4857\) bước nên \(g_N=1159/3698\approx
+31{,}34\%\). STC thăm \(2340\) ô trong \(2339\) bước. Cả 30 đường STC
+trên lưới có vật cản đều đạt \(g_U=0\) nhưng đều bỏ sót ô.
 
 \section{Độ khó của bài toán phủ}
 \label{sec:ccpp-hardness}
