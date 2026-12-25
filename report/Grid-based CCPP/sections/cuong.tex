@@ -137,7 +137,7 @@ Manhattan là cận dưới nhất quán cho lưới bốn hướng có chi phí
 heuristic bằng 0 là đối chứng Dijkstra. Trong ablation trên 30 bản đồ, chọn
 frontier theo độ dài đường A* làm median số node mở rộng tăng từ 12 lên 289.5;
 dùng heuristic bằng 0 làm median tăng từ 12 lên 38.5. Chi tiết được trình bày
-ở Mục 5.8.
+ở mục~\ref{sec:e4c-bastar}.
 
 \paragraph{Trình tự thực hiện BA*.}
 Với lưới $G$ và ô xuất phát $s$, thuật toán thực hiện tuần tự:
@@ -158,6 +158,7 @@ Với lưới $G$ và ô xuất phát $s$, thuật toán thực hiện tuần t�
 \end{enumerate}
 Mỗi backtracking thành công được tiếp nối bởi ít nhất một bước phủ mới vì
 $q$ được chọn từ frontier. Thuật toán dừng khi frontier rỗng.
+Hình~\ref{fig:bastar-cycle} minh họa một lần quay lui như vậy.
 
 \begin{figure}[htbp]
 \centering

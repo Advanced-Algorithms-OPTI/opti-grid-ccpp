@@ -98,7 +98,7 @@ coverage của STC (\texttt{tree="dfs"}) trên ba yếu tố độc lập, mỗi
 $5$ seed ($0$--$4$), tổng cộng $65$ lượt chạy (tất cả đều hợp lệ, $0$ overlap và $T_{180}=0$):
 \begin{enumerate}[noitemsep]
   \item \emph{Hạ độ phân giải:} bản đồ có cấu trúc $128\times 128$ gồm tường ngăn, cửa ra vào và các cột nhỏ lệch lưới được hạ độ phân giải bảo toàn với hệ số $f\in\{1,2,4,8\}$ (cỡ lưới $128, 64, 32, 16$).
-  \item \emph{Vật cản ngẫu nhiên.} lưới $64\times 64$, $d\in\{0\%, 2\%, 5\%, 10\%, 15\%, 20\%, 25\%\}$.
+  \item \emph{Vật cản ngẫu nhiên:} lưới $64\times 64$, $d\in\{0\%, 2\%, 5\%, 10\%, 15\%, 20\%, 25\%\}$.
   \item \emph{Căn lưới và lệch lưới:} bản đồ $16\times 16$ chứa $4$ vật cản chữ nhật kích thước chẵn ($N=224$ ô tự do). Bản \texttt{aligned} đặt góc vật cản tại tọa độ chẵn; bản \texttt{misaligned} giữ nguyên hình học nhưng tịnh tiến $(+1,+1)$ lệch khỏi lưới thô $2\times 2$.
 \end{enumerate}
 
@@ -163,7 +163,7 @@ Số liệu ở Bảng~\ref{tab:e3-stc-loss} và Hình~\ref{fig:e3-loss} chỉ r
 \label{sec:e4a-tree}
 
 \textbf{Thiết lập.}
-Thí nghiệm (\path{experiments/e4a_tree.py}) so sánh bốn chiến lược dựng cây khung STC (\texttt{dfs}, \texttt{bfs}, \texttt{prim\_random}, \texttt{dfs\_straight}) trên cùng bộ instance $(A,s,seed)$ gồm lưới $32\times 32$ ở bốn mật độ vật cản ngẫu nhiên $d\in\{0\%, 2\%, 5\%, 10\%\}$, mỗi mức $30$ seed báo cáo ($2001$--$2030$, theo cấu hình T12 ở Chương~4), tổng $480$ lượt chạy ($100\%$ hợp lệ, $0$ lỗi, $0$ timeout).
+Thí nghiệm (\path{experiments/e4a_tree.py}) so sánh bốn chiến lược dựng cây khung STC (\texttt{dfs}, \texttt{bfs}, \texttt{prim\_random}, \texttt{dfs\_straight}) trên cùng bộ instance $(A,s,seed)$ gồm lưới $32\times 32$ ở bốn mật độ vật cản ngẫu nhiên $d\in\{0\%, 2\%, 5\%, 10\%\}$, mỗi mức $30$ seed báo cáo ($2001$--$2030$, theo thiết lập ở Chương~\ref{chap:design}), tổng $480$ lượt chạy ($100\%$ hợp lệ, $0$ lỗi, $0$ timeout).
 Kiểm định ghép cặp dùng Wilcoxon signed-rank hai phía với hiệu chỉnh Holm--Bonferroni trên $m=6$ cặp trong từng họ \texttt{(cấu hình, metric)} ở mức $\alpha=0{,}05$.
 
 \begin{table}[ht]
@@ -184,6 +184,7 @@ $10\%$ &  61,41\% (23,45\%) & \textbf{184,5} (56,00) & 201,5 (67,00) & 210,0 (61
 \end{table}
 
 \textbf{Kết quả và kiểm định thống kê.}
+Bảng~\ref{tab:e4a-tree} tóm tắt số lần quay và coverage theo mật độ vật cản:
 \begin{itemize}[noitemsep]
   \item \textbf{Coverage bất biến theo chiến lược cây:} trên tất cả $120$ instance và cả $24$ phép so sánh cặp, bốn chiến lược cho \emph{chính xác cùng coverage} ($p_{\mathrm{Holm}}=1{,}0$, $r_{\mathrm{rb}}=0$). Kết quả khớp hoàn toàn với chứng minh ở mục~\ref{sec:stc-proof}: mọi cây khung trên cùng thành phần liên thông của $G_c$ đều đi qua đúng tập $4m$ ô con và có cùng độ dài $4m-1$, không lặp ô.
   \item \textbf{\texttt{dfs\_straight} ít quay nhất ở mọi mật độ:} vượt trội có ý nghĩa thống kê trước cả ba chiến lược còn lại trên tất cả $4$ mức mật độ ($p_{\mathrm{Holm}}\le 2{,}16\times 10^{-5}$, $r_{\mathrm{rb}}\in[0{,}959;\,1{,}000]$). Tại $d=2\%$ và $d=5\%$, \texttt{dfs\_straight} giảm trung vị hiệu ghép cặp $24\text{--}44{,}5$ lượt quay so với \texttt{dfs} và \texttt{bfs} ($p_{\mathrm{Holm}}\le 1{,}04\times 10^{-5}$, $r_{\mathrm{rb}}\ge 0{,}959$).
