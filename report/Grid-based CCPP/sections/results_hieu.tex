@@ -1,8 +1,88 @@
-% Hiếu phụ trách chính: kết quả E1 và E6.
 \chapter{Kết quả thực nghiệm và so sánh}
+\label{chap:results}
 \section{So sánh chính các thuật toán}
-% Coverage/length/turns/overlap/runtime; median (IQR), boxplot, Wilcoxon + Holm.
-\textit{[Hiếu hoàn thiện từ tập báo cáo.]}
-\section{Đối chiếu với các công trình gốc}
-% Paper vs ours; so sánh xu hướng và giải thích benchmark/4-vs-8 hướng/metric.
-\textit{[Hiếu hoàn thiện; Long/Ánh/Cường cung cấp phần thuật toán.]}
+\label{sec:e1}
+
+\textbf{Thuật toán nào phủ hết?}
+Trong $2\,100$ lượt chạy, cả năm thuật toán đều trả đường hợp lệ.
+Không có lỗi hay lượt quá thời gian. Wavefront B, BA* và Greedy nearest
+phủ đủ $C_s$ trên cả $420$ instance mỗi thuật toán. STC và Boustrophedon
+đều bỏ sót ô trên cả $420$ instance, dù không thăm lặp ô nào.
+Bảng~\ref{tab:e1-maps} minh họa trên một bản đồ phòng và một mê cung.
+
+% Primitive input keeps booktabs rules directly adjacent to table rows.
+\makeatletter
+\let\eOneRows\@@input
+\makeatother
+\newcommand{\eOneTable}[1]{%
+  \begingroup
+  \small\setlength{\tabcolsep}{4pt}%
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}llrrrrr@{}}
+    \toprule
+    Cấu hình & Thuật toán & $\rho$ (\%) & $L$ (bước) & $T_\Sigma$ (lượt) & $\omega$ (\%) & Thời gian (ms) \\
+    \midrule
+    \eOneRows generated/#1.tex
+    \bottomrule
+  \end{tabular}}%
+  \endgroup}
+
+\begin{table}[!ht]
+  \centering
+  \caption[Độ phủ và chi phí trên hai bản đồ MovingAI]{Trung vị (IQR) của 30 seed trên mỗi bản đồ. Thời gian chỉ tính \texttt{plan}.}
+  \label{tab:e1-maps}
+  \eOneTable{e1_maps}
+\end{table}
+
+\textbf{Vì sao đường ngắn nhất trong bảng lại bỏ sót gần cả phòng?}
+Trên \texttt{room-32}, mỗi điểm xuất phát chỉ nối được với một khối
+tự do trên lưới thô. STC đi ba bước qua bốn ô trong khối ấy, đạt cận
+$U-1$ nhưng chỉ phủ $4/682\approx0{,}59\%$. Trên \texttt{maze-128},
+cây nối được $3\,309$ khối nên cùng quy tắc này phủ $13\,236$ trong
+$14\,818$ ô. Boustrophedon cũng có $\omega=0$ vì dừng khi không thể
+quét tiếp. Do đó cần xét $\rho$ trước khi so chi phí.
+Phụ lục~\ref{app:e1} liệt kê đủ 14 cấu hình.
+
+\textbf{Đánh đổi khi cùng phủ đủ.}
+Trên \texttt{maze-128}, so với Wavefront B, BA* giảm $220{,}5$ lượt quay
+nhưng đi thêm $1\,539$ bước theo trung vị hiệu từng cặp
+(Bảng~\ref{tab:e1-pairs}). Vì hai đường cùng thăm $N$ ô phân biệt,
+mỗi bước tăng thêm tương ứng với một lượt thăm dư. Tỷ lệ thăm dư
+trung vị của Wavefront B là $7{,}39\%$, của BA* là $18{,}93\%$.
+
+\clearpage
+\subsection{Mật độ vật cản và số lần quay}
+Trên lưới ngẫu nhiên cạnh 128, đặt $\Delta T=T_\Sigma(\text{Wavefront B})-T_\Sigma(\text{BA*})$
+cho từng seed. Hình~\ref{fig:e1-turns} cho thấy phân bố của các hiệu này. Khi mật độ vật cản là $10\%$, BA* quay ít hơn trên cả
+30 cặp. Ở mức $30\%$, Wavefront B quay ít hơn trên cả 30 cặp.
+Tại $20\%$, các hiệu nằm ở cả hai phía của 0 và kiểm định sau hiệu chỉnh
+chưa cho thấy khác biệt ở mức $5\%$.
+
+\begin{figure}[!ht]
+  \centering
+  \includegraphics[width=.93\linewidth]{generated/e1_turns.png}
+  \caption[Chênh lệch số lần quay theo mật độ vật cản]{Mỗi hộp gồm 30 hiệu $\Delta T$ trên lưới $128\times128$.
+  Hộp trải từ $Q_1$ đến $Q_3$, vạch giữa là trung vị. Râu tới quan sát xa nhất
+  trong $1{,}5$ IQR tính từ mép hộp. Điểm ngoài râu vẫn tham gia kiểm định.}
+  \label{fig:e1-turns}
+\end{figure}
+
+\begin{table}[!ht]
+  \centering\small
+  \caption[Kiểm định ghép cặp Wavefront B và BA*]{Wilcoxon hai phía, 30 cặp mỗi dòng. $\Delta$ là trung vị của
+  hiệu Wavefront B trừ BA*. Hai cột thuật toán là trung vị riêng.}
+  \label{tab:e1-pairs}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+    \toprule
+    Cấu hình & Chỉ số & Wavefront B & BA* & $\Delta$ & $p_{\mathrm{Holm}}$ & $r_{\mathrm{rb}}$ \\
+    \midrule
+    \eOneRows generated/e1_pairs.tex
+    \bottomrule
+  \end{tabular*}
+\end{table}
+
+Hiệu hai trung vị có thể khác trung vị của hiệu. Chẳng hạn ở mật độ
+$10\%$, lấy $8\,495{,}5-7\,329$ cho $1\,166{,}5$ lượt, còn ghép đúng
+theo bản đồ và điểm xuất phát cho $1\,049{,}5$ lượt.
+Các kiểm định đánh giá từng mật độ riêng. Ba mức đo chưa đủ để xác định
+một ngưỡng chuyển cố định cho bản đồ khác.

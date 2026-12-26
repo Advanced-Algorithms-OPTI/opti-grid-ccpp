@@ -30,11 +30,11 @@ xét riêng độ dài, tổng số lần đổi hướng và tỷ lệ thăm d�
 \]
 Gọi \(L^\star\) là độ dài tối ưu. Khi so sánh chi phí, cần báo cả tỷ lệ phủ vì đường hợp lệ có thể bỏ sót ô.
 
-\begin{spacing}{1.15}
+\begin{spacing}{1.04}
 \section{Ký hiệu và quy ước chung}
 \label{sec:ccpp-metrics}
 
-\begin{table}[!h]
+\begin{table}[!ht]
   \centering
   \small
   \caption{Ký hiệu và đại lượng do \texttt{evaluate} tính trên lưới ban đầu.}
@@ -43,6 +43,7 @@ Gọi \(L^\star\) là độ dài tối ưu. Khi so sánh chi phí, cần báo c�
     \toprule
     Ký hiệu & Ý nghĩa & Trường kết quả \\
     \midrule
+    \(M=HW\) & Tổng số ô của lưới, kể cả vật cản & --- \\
     \(N=|C_s|,\ U=|V(P)|\) & Số ô cần phủ và số ô phân biệt đã thăm & --- \\
     \(\rho=U/N\) & Tỷ lệ phủ & \texttt{coverage} \\
     \(L=|P|-1\) & Số bước di chuyển & \texttt{length} \\
@@ -52,7 +53,7 @@ Gọi \(L^\star\) là độ dài tối ưu. Khi so sánh chi phí, cần báo c�
   \end{tabularx}
 \end{table}
 
-Chỉ dùng các chỉ số trong Bảng~\ref{tab:ccpp-metrics} khi \texttt{valid} đúng. Nếu \(U=N\), giảm \(L\)
+Đặt \(T_\Sigma=T_{90}+T_{180}\) là tổng số lần quay. Chỉ dùng các chỉ số trong Bảng~\ref{tab:ccpp-metrics} khi \texttt{valid} đúng. Nếu \(U=N\), giảm \(L\)
 cũng giảm \(\omega\). Đặt \(d_i=p_i-p_{i-1}\). Với \(1\le i<L\),
 tích \(d_i\cdot d_{i+1}\) bằng \(0\) thì tăng \(T_{90}\), bằng \(-1\)
 thì tăng \(T_{180}\), bằng \(1\) thì đi thẳng. Không tính quay ở hai đầu.
@@ -187,4 +188,13 @@ Họ xét hành trình đóng và tính một lần đảo chiều bằng hai đ
 Ở đây đường đi có điểm cuối tự do và một lần đảo chiều chỉ tăng
 \(T_{180}\) một đơn vị. Kết quả trên chưa chứng minh độ khó của việc
 tối thiểu \(T_{90}+T_{180}\) theo quy ước này.
+
+\textbf{Ý tưởng xấp xỉ.} Với \emph{lawn mowing}, Arkin và cộng sự
+rời rạc hóa miền bằng một tập vị trí đặt dao đủ để phủ miền, rồi tìm
+một hành trình TSP xấp xỉ qua các vị trí đó~\citep{arkin2000lawn}.
+Trên lưới của nhóm, ta có một bảo đảm đơn giản hơn cho độ dài. Khi
+\(N>1\), duyệt đi và về trên cây khung của chính \(C_s\) cho
+\(L=2(N-1)\le 2L^\star\). Có thể bỏ đoạn quay về sau khi đã thăm ô cuối.
+Bảo đảm này cần cây bao trùm mọi ô trong \(C_s\), nên không áp dụng
+cho cây STC khi \(U<N\).
 \end{spacing}

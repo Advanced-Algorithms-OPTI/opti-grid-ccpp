@@ -1,4 +1,35 @@
 \chapter{Kết luận và hạn chế}
-% Hiếu chủ trì: trả lời câu hỏi nghiên cứu bằng số liệu đã đo; nêu hạn chế
-% (mô hình 4 hướng, bản đồ tĩnh, benchmark, runtime Python) và hướng tiếp theo.
-\textit{[Hiếu hoàn thiện sau khi các kết quả đã được thống nhất.]}
+\label{chap:conclusion}
+
+\textbf{Chọn thuật toán theo miền cần phủ.}
+Nếu phải đi qua mọi ô tới được từ $s$, Wavefront B, BA* và Greedy nearest
+đều đáp ứng trên 420 instance ở mục~\ref{sec:e1}. Trên 35 instance nhỏ có nghiệm tối ưu
+đã được chứng nhận (mục~\ref{sec:e5}), khoảng cách tương đối trung vị tới $L^\star$
+lần lượt là $9{,}4\%$, $23{,}7\%$ và $13{,}3\%$. Với STC, đường mở đạt
+cận $U-1$ trên tập đã thăm. Khi cửa hẹp làm đứt cây khung, tập này có
+thể chỉ gồm bốn trong 682 ô như ở \texttt{room-32}.
+
+\textbf{Giảm số lần quay có thể làm tăng quãng đường.}
+Trên \texttt{maze-128}, BA* tiết kiệm $220{,}5$ lượt quay nhưng đi thêm
+$1\,539$ bước so với Wavefront B theo trung vị hiệu ghép cặp. Trên bản đồ
+ngẫu nhiên cạnh 128, thứ tự theo số lần quay đảo chiều giữa mật độ
+$10\%$ và $30\%$ (Bảng~\ref{tab:e1-pairs}). Khi miền phủ của STC đã phù hợp,
+có thể thay đổi cây để giảm số lần quay mà giữ nguyên độ dài. Với ngân sách
+200 lần đánh giá trên lưới $32\times32$ có $10\%$ vật cản, mức giảm trung vị
+là tám lượt, còn thời gian lập kế hoạch trung vị tăng từ $1{,}12$ lên
+$218{,}11$ ms (Bảng~\ref{tab:ext-turn-opt}).
+
+\textbf{Giới hạn.}
+Bản đồ tĩnh, robot một ô và bước bốn hướng chưa mô tả bán kính quay,
+sai số cảm biến hay vật cản di động. Một lần đảo chiều và một lần rẽ
+vuông góc có cùng trọng số trong $T_\Sigma$. Bốn tệp MovingAI chỉ đại diện cho
+một số cấu trúc phòng và mê cung. Đổi điểm xuất phát trên một bản đồ
+không tạo ra bản đồ độc lập mới. Thời gian đo bằng Python còn phụ thuộc
+phần cứng, cách cài đặt và số tiến trình chạy đồng thời.
+
+\textbf{Hướng tiếp theo.}
+Có thể bổ sung bước nối các thành phần thô qua cửa hẹp, rồi đo số ô
+phủ thêm trên mỗi bước lặp. Để chọn giữa hai đường cùng phủ đủ, cần đo
+chi phí đi thẳng, rẽ và đảo chiều của robot thực. Áp các chi phí đó lên
+từng đường trong cùng cặp sẽ cho biết khi nào việc giảm lượt quay bù
+được quãng đường tăng thêm.

@@ -3,13 +3,13 @@
 \label{sec:ext-turn-opt}
 
 \textbf{Ý tưởng và tìm kiếm cục bộ đổi cạnh.}
-Kết quả E4a (mục~\ref{sec:e4a-tree}) cho thấy mọi cây khung $T$ trên cùng thành
+Kết quả ở mục~\ref{sec:e4a-tree} cho thấy mọi cây khung $T$ trên cùng thành
 phần liên thông của lưới thô $G_c$ đều bảo toàn nguyên vẹn tập $4m$ ô con được
 phủ, độ dài $L=4m-1$ và overlap bằng $0$, nhưng số lần quay $T_{90}$ biến thiên
 rất mạnh theo cấu trúc của $T$.
 Phần mở rộng (\path{src/ext/turn_opt.py}) tối ưu hóa cây khung $T$ bằng tìm
 kiếm cục bộ theo phép \emph{đổi một cạnh} (single edge-swap), khởi tạo từ cây
-khung tốt nhất của E4a là \texttt{dfs\_straight}:
+khung tốt nhất trong thí nghiệm đó là \texttt{dfs\_straight}:
 \begin{itemize}[noitemsep]
   \item Ở mỗi bước trong ngân sách $B$ lượt đánh giá (mặc định $B=200$, tái lập
         theo \texttt{seed}), chọn đều một cạnh không thuộc cây
@@ -33,7 +33,7 @@ khung tốt nhất của E4a là \texttt{dfs\_straight}:
 \textbf{Kết quả thực nghiệm trước--sau.}
 Thí nghiệm (\path{experiments/e4a_turn_opt.py}) so sánh ghép cặp
 \texttt{hill\_climbing} ($B=200$) với baseline \texttt{dfs\_straight} trên đúng
-$120$ instance của E4a (lưới $32\times 32$, mật độ $0\%, 2\%, 5\%, 10\%$, $30$
+$120$ instance ở mục~\ref{sec:e4a-tree} (lưới $32\times 32$, mật độ $0\%, 2\%, 5\%, 10\%$, $30$
 seed báo cáo $2001$--$2030$ mỗi mật độ; $100\%$ hợp lệ, $0$ lỗi, $0$ overlap).
 Coverage và độ dài đường đi giữ nguyên tuyệt đối trên cả $120/120$ instance
 ($p_{\mathrm{Holm}}=1{,}0$).
@@ -41,7 +41,7 @@ Coverage và độ dài đường đi giữ nguyên tuyệt đối trên cả $1
 \begin{table}[ht]
 \centering
 \scriptsize
-\caption{Hiệu quả tối ưu cây khung (\texttt{hill\_climbing}, $B=200$) so với \texttt{dfs\_straight} trên $30$ seed báo cáo ($2001$--$2030$)/mật độ ($32\times 32$). Mức giảm tính theo trung vị của hiệu ghép cặp.}
+\caption[Giảm số lần quay bằng tìm kiếm cục bộ trên cây STC]{Hiệu quả tối ưu cây khung (\texttt{hill\_climbing}, $B=200$) so với \texttt{dfs\_straight} trên $30$ seed báo cáo ($2001$--$2030$)/mật độ ($32\times 32$). Mức giảm tính theo trung vị của hiệu ghép cặp.}
 \label{tab:ext-turn-opt}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{@{}lrrrrrrr@{}}
@@ -74,9 +74,9 @@ $218{,}11\text{--}482{,}49\text{ ms}$ với $B=200$ (gấp khoảng $113\text{--
 Khi biết hai cạnh cần đổi, có thể tính biến thiên số lần quay trên chu trình đóng
 trong $O(1)$ tại tối đa bốn ô thô đầu mút. Mỗi bước vẫn có thể tốn $O(m)$ vì
 \texttt{\_tree\_path\_edges} tìm và liệt kê đường đi trong cây.
-\section{A* có phạt quay (tùy chọn)}
-Trong phần mở rộng, xét một đường đi $P=(v_0,v_1,\ldots,v_L)$ gồm $L$ bước,
-với hướng bước $d_i=v_i-v_{i-1}$ cho $i=1,\ldots,L$. Đặt
+\section{A* có phạt quay}
+Trong phần mở rộng, xét một đường đi $P=(p_0,p_1,\ldots,p_L)$ gồm $L$ bước,
+với hướng bước $d_i=p_i-p_{i-1}$ cho $i=1,\ldots,L$. Đặt
 $\tau_i=1$ nếu $i>1$ và $d_i\ne d_{i-1}$; nếu không thì $\tau_i=0$. Khi đó
 chi phí bước thứ $i$ và tổng chi phí đường đi lần lượt là
 \[
@@ -104,29 +104,31 @@ frontier đã chọn. Lượt tìm bổ sung được tính vào số lần gọ
 mở rộng. Trên lưới minh họa 24 ô tự do, các cặp
 $(\texttt{astar\_calls},\texttt{astar\_expanded})$ lần lượt là $(1,7)$,
 $(2,14)$ và $(2,14)$ với \texttt{turn\_penalty} lần lượt là
-\texttt{None}, $0$ và $0.25$.
+\texttt{None}, $0$ và $0{,}25$.
 
-\begin{center}
-\scriptsize
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{rrrrrrr}
+\begin{table}[!ht]
+\centering\small
+\caption{BA* với chi phí quay. Trung vị (IQR) trên 30 instance phòng, răng lược và xoắn ốc.}
+\label{tab:turn-astar}
+\begin{tabular}{@{}rrrr@{}}
 \toprule
-$\lambda$ & $L$ & $T_{90}$ & $T_{180}$ & Overlap & Runtime (s) & Gọi A*/node \\
+$\lambda$ & Thời gian (s) & Lần gọi A* & Nút mở rộng \\
 \midrule
-0 & 126 (72.75) & 18 (28.50) & 0 (8.75) & 0.06488 (0.87923) & 0.002998 (0.002194) & 2.5 (8.75) / 12 (58) \\
-0.25 & 126 (72.75) & 18 (28.50) & 0 (8.75) & 0.06488 (0.87923) & 0.002683 (0.001983) & 2.5 (8.75) / 12 (58) \\
-0.5 & 126 (72.75) & 18 (28.50) & 0 (8.75) & 0.06488 (0.87923) & 0.002779 (0.002315) & 2.5 (8.75) / 12 (58) \\
-1 & 126 (72.75) & 18 (28.50) & 0 (8.75) & 0.06488 (0.87923) & 0.002756 (0.001906) & 2.5 (8.75) / 12 (58) \\
-2 & 126 (72.75) & 18 (28.50) & 0 (8.75) & 0.06488 (0.87923) & 0.003139 (0.002059) & 2.5 (8.75) / 13 (58) \\
+0 & 0,002998 (0,002194) & 2,5 (8,75) & 12 (58) \\
+0,25 & 0,002683 (0,001983) & 2,5 (8,75) & 12 (58) \\
+0,5 & 0,002779 (0,002315) & 2,5 (8,75) & 12 (58) \\
+1 & 0,002756 (0,001906) & 2,5 (8,75) & 12 (58) \\
+2 & 0,003139 (0,002059) & 2,5 (8,75) & 13 (58) \\
 \bottomrule
-\end{tabular}%
-}
-\end{center}
+\end{tabular}
+\end{table}
 
-Bảng trình bày median (IQR) trên 30 instance phòng, răng lược và xoắn ốc.
-Coverage bằng 1 ở tất cả 150 lượt chạy. Trên tập này, median độ dài, lượt
-quay và overlap không đổi theo $\lambda$; median node mở rộng tăng nhẹ ở
-$\lambda=2$. Runtime được đo một lần trên mỗi instance--$\lambda$, do đó
+Bảng~\ref{tab:turn-astar} cho thời gian và khối lượng tìm kiếm theo $\lambda$.
+Cả năm mức phạt cho cùng trung vị (IQR) về độ dài $126$ $(72{,}75)$,
+số lần rẽ vuông góc $18$ $(28{,}50)$, số lần đảo chiều $0$ $(8{,}75)$
+và tỷ lệ thăm dư $0{,}06488$ $(0{,}87923)$. Cả 150 đường đều phủ đủ.
+Trung vị số nút mở rộng tăng nhẹ ở
+$\lambda=2$. Thời gian được đo một lần trên mỗi instance--$\lambda$, do đó
 những biến động nhỏ không đủ cơ sở để kết luận xu hướng hiệu năng. Với
 $\lambda=0$, độ dài đường tìm được trùng với A* Manhattan trên 24 cặp
 start--goal thuộc các trường hợp lưới trống, có vật cản, ngẫu nhiên, không có

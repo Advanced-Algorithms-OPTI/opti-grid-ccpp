@@ -1,38 +1,35 @@
-% Long phụ trách chính: E4b và E5.
-\chapter{Kết quả Wavefront: ablation và khoảng cách tới tối ưu}
-\label{chap:long-results}
-
+% Long phụ trách thí nghiệm Wavefront.
 \section{Ablation Wavefront}
 \label{sec:e4b}
-\textbf{Thiết lập.} E4b chạy Wavefront trên $14$ cấu hình (5 họ, cạnh 32, 64, 128; mục~\ref{sec:wavefront})
+\textbf{Thiết lập.} Thí nghiệm chạy Wavefront trên $14$ cấu hình (5 họ, cạnh 32, 64, 128; mục~\ref{sec:wavefront})
 với 30 seed báo cáo mỗi cấu hình, đủ ba tie-break, hai đích và hai chính sách: $5\,040$ lượt chạy, không lượt nào không hợp lệ hay lỗi.
 Hướng cố định \texttt{high}. Mỗi lượt đo bằng \texttt{evaluate} (Chương~\ref{chap:ccpp}). Với mỗi (họ, cạnh, tie-break, đích, chỉ số),
 ta ghép cặp A với B theo instance và chạy Wilcoxon signed-rank, điều chỉnh Holm trên toàn bộ $420$ phép thử.
 
-\textbf{Chính sách A so với B.} Cả $420$ phép thử đạt $p_{\mathrm{Holm}}<0{,}05$, nhưng kết quả này gần như hiển nhiên: B luôn phủ $100\%$
+\textbf{Chính sách A so với B.} Cả $420$ phép thử đạt $p_{\mathrm{Holm}}<0{,}05$, trong đó B luôn phủ $100\%$
 (coverage nhỏ nhất qua mọi lượt B là $1{,}0$) còn A phủ trung vị từ $0{,}075\%$ đến $6{,}081\%$ trên các tổ hợp. Vì A dừng ở lần kẹt đầu, overlap của A bằng $0$ và
-số lần quay nhỏ chỉ vì đường đi ngắn; so overlap hay độ dài giữa A và B mà không kèm coverage là so sánh sai. Ta kết luận sạch được một điều:
-\emph{thoát kẹt là điều kiện cần để Wavefront dùng được}, đúng với phản ví dụ ở mục~\ref{sec:wavefront-proof}.
+số lần quay nhỏ chỉ vì đường đi ngắn; so overlap hay độ dài giữa A và B mà không kèm coverage là so sánh sai. Trên tập này,
+\emph{thoát kẹt là bước cần thiết để Wavefront phủ đủ}, đúng với phản ví dụ ở mục~\ref{sec:wavefront-proof}.
 
 \textbf{Tie-break và đích (chính sách B).} Vì A so với B không phân hạng được biến thể, ta so các biến thể \emph{bên trong} chính sách B,
 nơi mọi lượt đều phủ đủ. Mỗi so sánh là Wilcoxon signed-rank ghép cặp theo instance, hiệu chỉnh Holm trên toàn bộ $504$ phép thử (14 cấu hình, hai mức đích hoặc ba mức tie-break giữ cố định, bốn chỉ số).
 Bảng~\ref{tab:e4b-variants} đếm số cấu hình (trên $28$ cho tie-break, $42$ cho đích) có $p_{\mathrm{Holm}}<0{,}05$ và biến thể nào tốt hơn.
 \begin{itemize}[noitemsep]
-\item \texttt{random} là lựa chọn kém nhất: so với \texttt{fixed}, overlap cao hơn ở $25/28$ cấu hình và số lần rẽ $90^\circ$ nhiều hơn ở $26/28$.
+\item So với \texttt{fixed}, \texttt{random} có overlap cao hơn ở $25/28$ cấu hình và số lần rẽ $90^\circ$ nhiều hơn ở $26/28$.
 \item \texttt{keep\_heading} đổi overlap lấy số lần rẽ: so với \texttt{fixed}, ít lần rẽ hơn ở $21/28$ cấu hình nhưng overlap \emph{cao hơn} ở $21/28$. Chỉ $4/28$ cấu hình cho overlap thấp hơn, trong đó có room cạnh 64 ($0{,}172$ so với $0{,}221$).
       Nên chọn theo mục tiêu: ít rẽ thì \texttt{keep\_heading}, ít lặp ô thì \texttt{fixed}.
-\item Đích không đáng kể: \texttt{farthest} so với \texttt{start} không khác biệt về overlap ở $37/42$ phép thử và về số lần rẽ ở $35/42$. Phần ít ỏi còn lại không đủ cơ sở để ưu tiên một đích.
+\item Lựa chọn đích. \texttt{farthest} so với \texttt{start} chưa rõ khác biệt về overlap ở $37/42$ phép thử và về số lần rẽ ở $35/42$. Phần ít ỏi còn lại không đủ cơ sở để ưu tiên một đích.
 \end{itemize}
 Các kết luận này theo trung vị trên $30$ seed mỗi cấu hình; vì mỗi so sánh dùng 14 cấu hình, nên đếm cấu hình đạt ngưỡng là mô tả, không phải một kiểm định gộp.
 
 \begin{table}[ht]
 \centering
 \small
-\caption{E4b, chính sách B: số cấu hình có $p_{\mathrm{Holm}}<0{,}05$ theo chiều có lợi cho biến thể bên trái, bên phải, hoặc không khác biệt. Chỉ số thấp hơn là tốt hơn.}
+\caption{Chính sách B: số cấu hình có $p_{\mathrm{Holm}}<0{,}05$ theo chiều có lợi cho biến thể bên trái, bên phải, hoặc chưa rõ khác biệt. Chỉ số thấp hơn là tốt hơn.}
 \label{tab:e4b-variants}
 \begin{tabular}{@{}llrrr@{}}
 \toprule
-So sánh (trái so với phải) & Chỉ số & trái tốt hơn & phải tốt hơn & không khác biệt \\
+So sánh (trái so với phải) & Chỉ số & trái tốt hơn & phải tốt hơn & chưa rõ \\
 \midrule
 fixed so với random & overlap & 25 & 0 & 3 \\
 fixed so với random & rẽ $90^\circ$ & 26 & 0 & 2 \\
@@ -51,7 +48,7 @@ Bảng~\ref{tab:e4b} cho trung vị trên cạnh 64 để thấy cỡ chênh l�
 \begin{table}[ht]
 \centering
 \small
-\caption{E4b, chính sách B, cạnh 64, trung vị trên 30 seed báo cáo. $T_{90}$, $T_{180}$ là số lần rẽ vuông góc và đảo chiều.}
+\caption{Chính sách B, cạnh 64, trung vị trên 30 seed báo cáo. $T_{90}$, $T_{180}$ là số lần rẽ vuông góc và đảo chiều.}
 \label{tab:e4b}
 \begin{tabular}{@{}llrrrrrr@{}}
 \toprule
@@ -76,51 +73,3 @@ random20 & random & 0,329 & 2\,318 & 275 & 0,343 & 2\,308 & 270 \\
 $0{,}157$ trên maze và $0{,}158$, $0{,}292$, $0{,}455$ trên random với mật độ $10\%$, $20\%$, $30\%$. Tức overlap tăng theo mật độ vật cản ngẫu nhiên
 và \emph{không} cao hơn ở room và maze như giả thuyết ban đầu của nhóm. Một lý do hợp lý nhưng chưa kiểm chứng riêng: bản đồ MAPF có hành lang dài và thẳng nên gradient đi được xa trước khi kẹt
 (maze 64: $k=58$ so với $N=3\,309$), còn vật cản ngẫu nhiên tạo nhiều ngõ cụt nhỏ.
-
-\section{Optimality gap}
-\subsection{Mô hình lời giải chính xác}
-Độ dài tối ưu $L^\star$ là độ dài đường đi ngắn nhất phủ đủ $C_s$ từ $s$ với điểm cuối tự do. Vì chỉ cần đi qua mọi ô, bài toán là TSP mở trên các ô tự do
-với chi phí giữa hai ô là khoảng cách BFS. Ta mô hình bằng ràng buộc \texttt{AddCircuit} của CP-SAT \citep{ortools}: thêm một nút giả nối mọi ô với chi phí $0$ để biến đường mở thành chu trình, và
-buộc đường đi bắt đầu ở $s$. Bộ giải chạy một luồng, giới hạn 60 giây, và chỉ nhận instance không quá $120$ ô; quá ngưỡng đó \texttt{optimal=false} và
-ta chỉ báo cận dưới $N-1$ (mục~\ref{sec:ccpp-bound}). Trên $4\times4$ mô hình cho $L^\star=15=N-1$, khớp tính tay, và test của repo kiểm các trường hợp nhỏ này.
-
-\subsection{Gap so với tối ưu và cận dưới}
-\textbf{Tập instance.} $36$ instance nhỏ: ba lưới trống ($4\times4$, $6\times6$, $8\times8$), ba lưới có vật cản chọn tay và $30$ instance quét
-(cạnh $6$, $8$, $10$; mật độ vật cản $10\%$ và $20\%$; năm seed $3001$ đến $3005$ cho mỗi tổ hợp), cộng một lưới $32\times32$ so với cận dưới.
-$35$ trong $36$ instance nhỏ được giải đến tối ưu. Instance \texttt{sweep-8x8-d20-s3002} ($48$ ô) hết $60$ giây với trạng thái \texttt{FEASIBLE}, nên không có $L^\star$ đảm bảo và bị loại khỏi mọi thống kê gap.
-
-Gap là $(L-L^\star)/L^\star$ và chỉ tính khi coverage bằng $1$; đường chưa phủ đủ ngắn hơn $L^\star$ nên gap âm không có nghĩa.
-Bảng~\ref{tab:e5-gap} cho trung vị và tứ phân vị trên các instance mà thuật toán phủ đủ.
-
-\begin{table}[ht]
-\centering
-\small
-\caption{E5: gap trên $35$ instance nhỏ giải tối ưu. «Phủ đủ» là số instance có coverage bằng $1$ (cũng là số instance dùng để tính gap).}
-\label{tab:e5-gap}
-\begin{tabular}{@{}lrrrr@{}}
-\toprule
-Thuật toán & phủ đủ & trung vị & $Q_1$ & $Q_3$ \\
-\midrule
-Wavefront B & 35 & 0,094 & 0,040 & 0,164 \\
-greedy nearest & 35 & 0,133 & 0,083 & 0,171 \\
-BA* & 35 & 0,237 & 0,187 & 0,317 \\
-STC & 3 & 0 & 0 & 0 \\
-Wavefront A & 3 & 0 & 0 & 0 \\
-boustrophedon & 0 & -- & -- & -- \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-STC và Wavefront A chỉ phủ đủ trên ba lưới trống, nơi cả hai đạt tối ưu (gap $0$); trên mọi instance có vật cản chúng bỏ sót ô nên không có gap để so.
-Boustrophedon không phủ đủ ở instance nào. Gap của ba thuật toán còn lại không so sánh ngang hàng với hai thuật toán kia vì tập instance khác nhau.
-
-\textbf{So sánh ba thuật toán phủ đủ.} Trên $35$ instance chung, Wilcoxon signed-rank ghép cặp theo instance, hiệu chỉnh Holm trên ba phép thử:
-Wavefront B tốt hơn greedy nearest ($p_{\mathrm{Holm}}=0{,}029$), Wavefront B tốt hơn BA* ($p_{\mathrm{Holm}}=1{,}3\cdot10^{-6}$) và greedy nearest tốt hơn BA* ($p_{\mathrm{Holm}}=1{,}6\cdot10^{-5}$).
-Chênh lệch giữa B và greedy là nhỏ ($0{,}094$ so với $0{,}133$ ở trung vị) và chỉ vượt ngưỡng $0{,}05$ ở mức vừa phải, nên đừng đọc thành khoảng cách lớn.
-BA* kém hơn rõ vì các đoạn quay lui A* lặp ô.
-
-\textbf{Lưới lớn.} Trên $32\times32$ ($N=930$) chỉ có cận $N-1=929$, nên ta báo $L/(N-1)-1$: Wavefront B $0{,}127$, greedy nearest $0{,}175$, BA* $0{,}309$. Cận này có thể xa tối ưu thật, nên chỉ đọc được thứ tự giữa ba thuật toán, không đọc được khoảng cách tuyệt đối; thứ tự cùng chiều với trên các instance nhỏ.
-STC phủ $56\%$, Wavefront A $5\%$ và boustrophedon $12\%$ ô, nên không có gap.
-
-\textbf{Giới hạn.} Một seed bản đồ cho mỗi tổ hợp (cạnh, mật độ, seed), cạnh tối đa $10$ và không quá $120$ ô vì bộ giải chính xác; kết luận về lưới lớn hơn dựa vào cận dưới.
-Mật độ $10\%$ và $20\%$ khác bản đồ MAPF của E4b, nên không nên suy từ gap ở đây sang overlap ở đó.

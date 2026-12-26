@@ -1,0 +1,47 @@
+\clearpage
+\section{Đối chiếu với các công trình gốc}
+\label{sec:e6}
+Để đối chiếu kết quả, cần xác định miền phải phủ, đơn vị đo và điều kiện
+kết thúc của mỗi thuật toán. Bảng~\ref{tab:e6} dùng đúng các đường đi ở
+mục~\ref{sec:e1}. Các tỷ lệ trong hai cột có mẫu số khác nhau khi mô hình robot thay đổi.
+
+\begin{table}[!ht]
+\centering
+\caption[Đối chiếu ba thuật toán với công trình gốc]{Kết quả gốc, quan sát của nhóm và điều kiện áp dụng.}
+\label{tab:e6}
+\begin{spacing}{1.07}
+\small
+\begin{tabularx}{\linewidth}{@{}*{3}{>{\raggedright\arraybackslash}X}@{}}
+\toprule
+Công trình gốc & Kết quả của nhóm & Giải thích \\
+\midrule
+\textbf{STC.} Gabriely và Rimon~\citep{gabriely2001stc} bảo đảm phủ đúng một lần trên miền biểu diễn được. Hành trình khép kín dài $4mD$ với $m$ ô thô và bề rộng dụng cụ $D$ (Định lý 1 và 2).
+&
+Cả 420 đường đều có $\omega=0$ và $L=4m-1$. Trên cùng tệp mê cung, $\rho$ trung vị là $89{,}32\%$ ở cạnh 128 và $76{,}16\%$ ở cạnh 64.
+&
+Trong thí nghiệm của nhóm, $D=1$ và $s$ nằm trong khối tự do. Bỏ bước về $s$ tiết kiệm một bước. Lọc khối khi hạ mẫu rồi dựng lưới thô có thể cắt cửa hẹp. Các ô nhỏ còn tới được vẫn thuộc $C_s$. \\
+\midrule
+\textbf{Wavefront.} Zelinsky và cộng sự~\citep{zelinsky1993wavefront} dùng trường khoảng cách tới đích để định hướng đường phủ, cho phép bước chéo.
+&
+Với bốn hướng và chính sách B, cả 420 đường phủ đủ. Trên \texttt{maze-128}, trung vị là $15\,912{,}5$ bước và $2\,395$ lượt quay.
+&
+BFS tính khoảng cách theo cạnh lưới. Khi kẹt, nhóm nối tới ô chưa thăm gần nhất. Mục~\ref{sec:e4b} tách tác động của bước nối. Không thể quy toàn bộ chênh lệch cho số hướng. \\
+\midrule
+\textbf{BA*.} Viet và cộng sự~\citep{viet2013bastar} báo cáo độ phủ $96{,}92\%$ và $97{,}06\%$ số pixel tiếp cận được trên hai ảnh $200\times200$ (Hình 6a và 6b).
+&
+BA* phủ $100\%$ số ô trong $C_s$ ở 420/420 instance. Trên \texttt{maze-128}, trung vị là $17\,622{,}5$ bước và $2\,188$ lượt quay.
+&
+Robot tròn có thể để lại dải pixel sát tường. Ở đây một lần đến ô phủ cả ô. Bản đồ đã biết trước. Độ phủ $100\%$ theo ô chưa chứng minh cải thiện trên ảnh gốc. \\
+\bottomrule
+\end{tabularx}
+\end{spacing}
+\end{table}
+
+\textbf{Giới hạn của phép đối chiếu BA*.}
+Bài gốc xét tám ô lân cận khi tìm điểm quay lui và làm trơn đường nối
+bằng A*SPT. Hai đường ở Hình 6 dài $344{,}83$ và $352{,}05$ đường kính
+robot. Một đoạn xiên có thể cần nhiều bước xen kẽ ngang và dọc trên lưới
+bốn hướng, phát sinh nhiều lần rẽ $90^\circ$. Nhóm giữ nguyên đường A*
+rời rạc và tính mỗi lần đảo chiều là một lượt. Baseline Boustrophedon
+cũng thiếu bước phân rã miền của BCD. Vì vậy thí nghiệm này chưa kiểm tra được mức
+giảm độ dài so với BCD mà tác giả báo cáo.

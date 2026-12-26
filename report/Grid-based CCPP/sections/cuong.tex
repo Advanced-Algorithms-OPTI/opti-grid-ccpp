@@ -43,10 +43,10 @@ Một lần tìm đường A* được thực hiện theo các bước sau:
 
 \subsection{Chuyển động boustrophedon và điểm tới hạn}
 \paragraph{Định nghĩa BA* trên lưới.}
-Cho đồ thị lưới $G=(V,E)$, trong đó $V$ là tập ô tự do và $(u,v)\in E$
-khi hai ô kề nhau theo một trong bốn hướng. Với ô xuất phát $s\in V$, ký hiệu
+Cho đồ thị lưới $G=(F,E)$, trong đó $F$ là tập ô tự do và $(u,v)\in E$
+khi hai ô kề nhau theo một trong bốn hướng. Với ô xuất phát $s\in F$, ký hiệu
 $C_s$ là thành phần liên thông chứa $s$. BA* tạo một đường đi
-$P=(v_0,v_1,\ldots,v_L)$ thỏa $v_0=s$ và $(v_{i-1},v_i)\in E$ với mọi
+$P=(p_0,p_1,\ldots,p_L)$ thỏa $p_0=s$ và $(p_{i-1},p_i)\in E$ với mọi
 $i=1,\ldots,L$. Mục tiêu của biến thể được khảo sát là thăm mọi ô trong
 $C_s$; các ô có thể xuất hiện lặp lại trong $P$ do những đoạn backtracking.
 
@@ -54,13 +54,13 @@ Thuật toán luân phiên hai pha. Pha boustrophedon đi đến khi ô hiện t
 còn láng giềng tự do chưa thăm. Tại vị trí tới hạn $x$, frontier được định
 nghĩa là
 \[
- F=\{v\in V_{\mathrm{visited}}:\exists u\in V\setminus V_{\mathrm{visited}}
+ \mathcal{B}=\{v\in V(P):\exists u\in F\setminus V(P)
  \text{ sao cho }(u,v)\in E\},
 \]
-trong đó $V_{\mathrm{visited}}$ là tập ô đã được thăm. Nếu $F\ne\varnothing$,
-thuật toán chọn một $q\in F$ theo tiêu chí backtracking, nối $x$ tới $q$ bằng
+trong đó $V(P)$ là tập ô đã được thăm. Nếu $\mathcal{B}\ne\varnothing$,
+thuật toán chọn một $q\in\mathcal{B}$ theo tiêu chí backtracking, nối $x$ tới $q$ bằng
 đường trên đồ thị con cảm sinh bởi các ô đã thăm, rồi tiếp tục pha quét. Nếu
-$F=\varnothing$, không còn ô chưa thăm trong $C_s$ và thuật toán kết thúc.
+$\mathcal{B}=\varnothing$, không còn ô chưa thăm trong $C_s$ và thuật toán kết thúc.
 Định nghĩa này mô tả BA* trên lưới bốn hướng đang xét; nó không khẳng định
 đường đi phủ là nghiệm tối ưu theo độ dài hay số lần quay.
 
@@ -137,7 +137,7 @@ Manhattan là cận dưới nhất quán cho lưới bốn hướng có chi phí
 heuristic bằng 0 là đối chứng Dijkstra. Trong ablation trên 30 bản đồ, chọn
 frontier theo độ dài đường A* làm median số node mở rộng tăng từ 12 lên 289.5;
 dùng heuristic bằng 0 làm median tăng từ 12 lên 38.5. Chi tiết được trình bày
-ở Mục 5.8.
+ở mục~\ref{sec:e4c-bastar}.
 
 \paragraph{Trình tự thực hiện BA*.}
 Với lưới $G$ và ô xuất phát $s$, thuật toán thực hiện tuần tự:
@@ -150,7 +150,7 @@ Với lưới $G$ và ô xuất phát $s$, thuật toán thực hiện tuần t�
   đổi hướng quét để tạo dải kế tiếp theo chiều đối diện.
   \item Nếu không còn ô tự do chưa thăm kề theo bất kỳ hướng nào, kết thúc
   pha quét tại điểm tới hạn $x$.
-  \item Nếu frontier rỗng, dừng. Nếu không, chọn $q\in F$ gần $x$ nhất theo
+  \item Nếu frontier rỗng, dừng. Nếu không, chọn $q\in\mathcal{B}$ gần $x$ nhất theo
   khoảng cách Euclid trong cấu hình mặc định. Tìm đường A* từ $x$ tới $q$ trên
   đồ thị các ô đã thăm rồi nối đoạn đường này vào path, bỏ ô đầu $x$.
   \item Đặt vị trí hiện tại thành $q$, lấy hướng cuối của đoạn nối làm hướng
@@ -158,6 +158,7 @@ Với lưới $G$ và ô xuất phát $s$, thuật toán thực hiện tuần t�
 \end{enumerate}
 Mỗi backtracking thành công được tiếp nối bởi ít nhất một bước phủ mới vì
 $q$ được chọn từ frontier. Thuật toán dừng khi frontier rỗng.
+Hình~\ref{fig:bastar-cycle} minh họa một lần quay lui như vậy.
 
 \begin{figure}[htbp]
 \centering
@@ -226,7 +227,7 @@ luận frontier và tính hữu hạn của lưới, không dựa riêng vào c�
 
 \subsection{Độ phức tạp}
 Gọi $N$ là số ô tự do trong thành phần liên thông chứa start, $k$ là số lần
-backtracking thành công và $F\leq N$ là số ô frontier tại một thời điểm.
+backtracking thành công và $|\mathcal{B}|\leq N$ là số ô frontier tại một thời điểm.
 Chọn bước boustrophedon xét
 tối đa bốn hướng, nên tốn $O(1)$ mỗi bước mới. Cập nhật frontier xét ô hiện
 tại cùng tối đa bốn láng giềng, mỗi ô có tối đa bốn láng giềng; chi phí là
@@ -236,7 +237,7 @@ Gọi $H,W$ là chiều cao và chiều rộng lưới. Trong cấu hình Euclid
 mỗi lần chọn frontier duyệt toàn bộ \texttt{frontier\_order}, kể cả mục đã bị
 xóa khỏi tập frontier. Mỗi ô chỉ được thêm vào danh sách tối đa một lần, nên
 danh sách có tối đa $N$ mục và mỗi lần chọn tốn $O(N)$, kể cả khi số frontier
-hiện hành $F$ nhỏ.
+hiện hành $|\mathcal{B}|$ nhỏ.
 
 Mỗi lần backtracking, khởi tạo \texttt{visited\_grid} tốn $O(HW)$ và đánh dấu
 các ô đã thăm tốn $O(N)$. A* chạy trên tối đa $N$ đỉnh và $4N$ cạnh; heap nhị

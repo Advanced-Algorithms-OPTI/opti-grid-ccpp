@@ -17,9 +17,9 @@ và $N=|C_s|$. Thuật toán chọn một ô đích $g\in C_s$, chạy một l�
       \texttt{keep\_heading} ưu tiên giữ hướng bước trước; \texttt{random} chọn đều theo $seed$.
 \item \textbf{Thoát kẹt.} Kẹt là khi mọi láng giềng đã thăm nhưng $C_s$ vẫn còn ô chưa thăm. Chính sách A dừng. Chính sách B
       chạy BFS tới ô chưa thăm gần nhất rồi đi tiếp; đoạn đường này nằm trong đường đi nên tính vào độ dài và overlap.
-\item \textbf{Cầu chì.} Dừng sau $10N$ bước để tránh vòng lặp vô hạn; khi đó vẫn trả đường đã đi.
+\item \textbf{Ngân sách bước.} Giới hạn đường đi ở $10N$ bước. Khi hết ngân sách, trả phần đường đã đi.
 \end{itemize}
-Biến thể này khác bản gốc \citep{zelinsky1993wavefront} ở hai điểm: lưới chỉ có bốn hướng, nên nhãn là khoảng cách Manhattan trên đường đi,
+Biến thể này khác bản gốc \citep{zelinsky1993wavefront} ở hai điểm: lưới chỉ có bốn hướng, nên nhãn là số cạnh trên đường ngắn nhất tránh vật cản,
 và chính sách B là phần nhóm thêm vào, bản gốc không có.
 
 \subsection{Mã giả và baseline boustrophedon/greedy}
@@ -33,44 +33,51 @@ và chính sách B là phần nhóm thêm vào, bản gốc không có.
   \If{$\mathcal N\neq\varnothing$}
     \State chọn $v\in\mathcal N$ có $d(v)$ lớn nhất (hòa: theo tie-break); thêm $v$ vào $P$
   \Else
-    \State $\pi\gets$ đường BFS ngắn nhất từ ô hiện tại tới ô chưa thăm gần nhất; thêm $\pi$ vào $P$ \Comment{một lần kẹt}
+    \State $\pi\gets$ đường BFS ngắn nhất từ ô hiện tại tới ô chưa thăm gần nhất
+    \State thêm tối đa $10N-(|P|-1)$ bước của $\pi$ vào $P$, bỏ ô đầu trùng lặp
   \EndIf
+  \State đánh dấu mọi ô vừa thêm vào $P$ là đã thăm
 \EndWhile
 \State \Return $P$
 \end{algorithmic}
 \end{algorithm}
 Chính sách A thay nhánh «else» bằng lệnh dừng. \emph{Boustrophedon} đi sang đông, đến vật cản thì xuống một hàng và đảo chiều,
-và dừng khi không còn nước đi. \emph{Greedy nearest} luôn thực hiện nhánh «else» (BFS tới ô chưa thăm gần nhất) và không dùng nhãn.
+và dừng khi không còn nước đi. \emph{Greedy nearest} chọn láng giềng chưa thăm đầu tiên theo thứ tự Bắc, Đông, Nam, Tây. Khi kẹt, thuật toán dùng BFS như Wavefront B và cũng giới hạn ở $10N$ bước.
 
 \subsection{Tính đúng, completeness và giới hạn}
 \label{sec:wavefront-proof}
 \textbf{Bất biến.} Mọi ô trong $P$ thuộc $C_s$, và hai ô liên tiếp kề nhau, vì bước gradient đi sang láng giềng và đường BFS
 đi qua các cạnh của lưới. Vậy $P$ hợp lệ theo định nghĩa ở mục~\ref{sec:ccpp-model}.
 
-\textbf{Chính sách B phủ đủ.} Mỗi lần lặp thêm ít nhất một ô chưa thăm vào $V(P)$: bước gradient thêm đúng $v$ chưa thăm; nhánh kẹt đi
-tới một ô chưa thăm. Nhánh kẹt luôn tìm được đường vì $C_s$ liên thông và ô hiện tại thuộc $C_s$. Số lần lặp có ích nhiều nhất là $N-1$,
-nên thuật toán dừng với $V(P)=C_s$, \emph{với điều kiện cầu chì chưa nổ}. Đây là điều kiện thật: ta chỉ chứng minh được
-$|P|\le N+kN$, với $k$ là số lần kẹt, nên có thể vượt $10N$ nếu $k>9$ và mỗi lần thoát dài. Trong mọi lần chạy ở chương~\ref{chap:long-results}
-(2\,520 lượt chạy chính sách B ở tập báo cáo) coverage đều bằng 1, nên cầu chì chưa nổ lần nào, nhưng đó là kết quả thực nghiệm, không phải định lý.
+\textbf{Điều kiện để chính sách B phủ đủ.}
+Nếu chưa hết ngân sách, mỗi bước theo nhãn hoặc mỗi lần nối trọn vẹn
+bằng BFS thêm một ô mới vào $V(P)$. BFS luôn tìm được đường tới ô chưa
+thăm nếu còn ô như vậy trong $C_s$. Khi bỏ giới hạn bước, nhiều nhất
+$N-1$ vòng lặp là đủ. Với $k$ lần kẹt, cận thô $N+kN$ cho số lượt thăm
+chưa bảo đảm mọi đường hoàn thành trong $10N$ bước. Trong thí nghiệm
+ở mục~\ref{sec:e4b}, cả $2\,520$ lượt chạy chính sách B đều phủ đủ.
 
 \textbf{Chính sách A không đầy đủ.} A chỉ đi tới ô chưa thăm nên $P$ là đường đơn (không lặp ô). Vậy A phủ đủ khi và chỉ khi nó
 tìm được một đường Hamilton của $C_s$ bắt đầu ở $s$, điều mà bài toán NP-khó ở mục~\ref{sec:ccpp-hardness} cho thấy không thể
 đạt tổng quát bằng luật cục bộ. \emph{Phản ví dụ nhỏ nhất:} hành lang một hàng ba ô $(0,0),(0,1),(0,2)$ với $s=(0,1)$. Hai đầu là
 ngõ cụt cạnh $s$, mà đường đơn từ $s$ chỉ thăm được một đầu. Với \texttt{farthest} và \texttt{high}, $P=((0,1),(0,2))$ và coverage bằng $2/3$.
 Chính sách B đi $(0,1),(0,2),(0,1),(0,0)$, phủ đủ với $L=3$. Kết quả này không đổi theo $seed$, tie-break hay đích, vì mọi đường đơn từ $s$ đều bỏ một đầu.
-Trên bản đồ thật, A phủ trung vị chỉ từ 0,075\% đến 6,081\% thành phần (Chương~\ref{chap:long-results}).
+Trên bộ bản đồ thử nghiệm, A phủ trung vị chỉ từ 0,075\% đến 6,081\% thành phần (mục~\ref{sec:e4b}).
 
 \subsection{Độ phức tạp}
-BFS khởi tạo là $O(N)$ về thời gian và bộ nhớ (trường nhãn). Mỗi bước gradient xét tối đa bốn láng giềng, tổng $O(N)$.
-Mỗi lần thoát kẹt là một BFS cục bộ, tệ nhất $O(N)$, nên tổng thời gian tệ nhất là $O(N + kN)=O((k+1)N)$ với $k$ là số lần kẹt;
-vì $k\le N-1$ nên cận thô là $O(N^2)$. Đo thực tế (Bảng~\ref{tab:profile}) cho thấy $k$ nhỏ so với $N$ ở bản đồ thử
-($k=58$ đến $132$ với $N$ từ $3\,232$ đến $14\,818$), nên chi phí thoát kẹt cùng bậc với BFS ban đầu chứ không bậc hai.
-Độ dài đường đi tệ nhất cũng $O(N + kN)$ và thực tế chỉ lớn hơn $N$ vài chục phần trăm.
+Khởi tạo mảng nhãn và mảng đánh dấu tốn $O(M)$ với $M=HW$.
+Mỗi BFS tạo trường khoảng cách duyệt $N$ ô trong $C_s$ và xét tối đa
+bốn cạnh mỗi ô. Quy tắc \texttt{farthest} cần hai lần BFS. Mỗi lần
+thoát kẹt dùng bảng cha lưu các ô đã phát hiện, tốn tối đa $O(N)$.
+Với $k$ lần kẹt, tổng thời gian là $O(M+kN)$, bộ nhớ phụ trợ là $O(M)$.
+Đường trả về dài tối đa $10N$ bước theo giới hạn cài đặt.
+Trên ba instance ở Bảng~\ref{tab:profile}, thời gian thoát kẹt
+nằm trong khoảng $3{,}5$ đến $18{,}4$ ms.
 
 \begin{table}[ht]
 \centering
 \small
-\caption{Thời gian Wavefront tách theo giai đoạn (một instance mỗi họ, trung vị 5 lần chạy; \texttt{high}+\texttt{farthest}+\texttt{fixed}).}
+\caption{Thời gian Wavefront tách theo giai đoạn (một instance mỗi cấu hình, trung vị 5 lần chạy; \texttt{high}+\texttt{farthest}+\texttt{fixed}).}
 \label{tab:profile}
 \begin{tabular}{@{}llrrrrrr@{}}
 \toprule
@@ -84,3 +91,54 @@ maze & 128 & 14\,818 & B & 59 & 21,2 & 18,4 & 62,0 \\
 \end{table}
 
 \input{sections/cuong.tex}
+
+\section{So sánh đường đi và bảo đảm}
+Hình~\ref{fig:walks} cho thấy hai vai trò khác nhau của việc quay lại
+một ô. STC bỏ cạnh khép vòng vì mọi ô đã được phủ. Trên hành lang có
+điểm xuất phát ở giữa, Wavefront B phải quay lại $s$ để tới đầu bên kia.
+Bảng~\ref{tab:bounds} tổng hợp cận thời gian, bộ nhớ và bảo đảm của ba thuật toán.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[x=1.35cm,y=1.35cm,>=Stealth,font=\small]
+  \node[font=\small\bfseries] at (2,2.42) {STC trên hai ô thô};
+  \draw[gray!60,step=1.35cm] (0,0) grid (4,2);
+  \draw[thick] (0,0) rectangle (4,2) (2,0)--(2,2);
+  \draw[orange!85!black,line width=2pt] (1,1)--(3,1);
+  \foreach \x in {1,3} \fill[orange!85!black] (\x,1) circle (3pt);
+  \draw[teal,very thick,->] (.5,1.5)--(3.5,1.5)--(3.5,.5)--(.5,.5);
+  \foreach \x in {.5,1.5,2.5,3.5}
+    \foreach \y in {.5,1.5} \fill[teal] (\x,\y) circle (1.9pt);
+  \draw[dashed,gray,thick] (.5,.6)--(.5,1.38);
+  \node[above] at (.5,1.5) {$s$};
+  \node at (2,-.35) {$U=8,\ L=7,\ \omega=0$};
+  \begin{scope}[xshift=7.4cm]
+    \node[font=\small\bfseries] at (1.5,2.42) {Wavefront trong ngõ cụt};
+    \draw[thick] (0,.5) rectangle (3,1.5) (1,.5)--(1,1.5) (2,.5)--(2,1.5);
+    \node at (1.5,1.8) {$s$};
+    \node at (2.5,1.8) {Kẹt};
+    \draw[teal,very thick,->] (1.5,1.2)--(2.5,1.2);
+    \draw[orange!85!black,very thick,->] (2.5,1.15)--(2.5,.8)--(.5,.8);
+    \node at (1.5,.18) {BFS quay lại qua $s$};
+    \node at (1.5,-.35) {$U=3,\ L=3,\ \omega=1/3$};
+  \end{scope}
+\end{tikzpicture}
+\caption[Đường mở STC và cách Wavefront B thoát kẹt]{Trái, cạnh cây màu cam nối hai khối, đường phủ bỏ cạnh nét đứt.
+Phải, chính sách A dừng sau bước màu xanh. Chính sách B đi thêm hai bước màu cam.}
+\label{fig:walks}
+\end{figure}
+
+\begin{table}[!ht]
+\centering\small
+\caption{Cận trên cho các cấu hình ở mục~\ref{sec:e1}. $k$ đếm lần thoát kẹt của từng thuật toán, bộ nhớ phụ trợ không gồm đường trả về.}
+\label{tab:bounds}
+\begin{tabularx}{\linewidth}{@{}lll>{\raggedright\arraybackslash}X@{}}
+\toprule
+Thuật toán & Thời gian & Bộ nhớ & Bảo đảm \\
+\midrule
+STC & $O(M)$ & $O(M)$ & $L=U-1$ \\
+Wavefront B & $O(M+kN)$ & $O(M)$ & Phủ đủ nếu chưa chạm giới hạn bước \\
+BA* & $O(N+k(M+N\log N))$ & $O(M+N)$ & Phủ đủ, tối ưu từng đoạn nối tới đích đã chọn \\
+\bottomrule
+\end{tabularx}
+\end{table}
