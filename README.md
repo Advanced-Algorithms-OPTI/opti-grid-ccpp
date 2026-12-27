@@ -3,7 +3,7 @@
 Bài tập lớn môn Advanced Algorithms, chủ đề 6. Dự án tự cài đặt **STC**, **Wavefront** và **BA\*** để tìm đường phủ kín bản đồ lưới, so sánh với hai mốc đối chứng (Boustrophedon, Greedy nearest), và mở rộng theo hướng giảm số lần quay.
 
 - Báo cáo: [report.pdf](report/Grid-based%20CCPP/report.pdf)
-- Video: **[CẦN ĐIỀN: link xem không cần đăng nhập]**
+- Video: [Xem trên Google Drive](https://drive.google.com/file/d/15Mmr7g2PpamL_QJtEdTt7KrLWGooKnw8/view?usp=sharing)
 - Kết quả so sánh chính: [bảng trung vị và IQR](results/e1/summary.md), [phần diễn giải](docs/e1_e6.md)
 
 ![Ba thuật toán chạy trên cùng một bản đồ](results/algorithm_comparison/stc_wavefront_bastar.gif)
